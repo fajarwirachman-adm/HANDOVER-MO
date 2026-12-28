@@ -6,7 +6,7 @@
   <title>Move Order Handover Digital</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/pdf-lib.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
   <style>
     :root {
       --bg: #0b1120;
@@ -324,7 +324,7 @@
       </div>
       <div class="field">
         <label>Supabase Anon Public Key</label>
-        <input id="cfg-key" type="text" placeholder="eyJhbGciOiJIUzI1NiIs..." />
+        <input id="cfg-key" type="text" placeholder="sb_publishable_... atau eyJhbGciOi..." />
       </div>
       <button class="btn btn-primary btn-block" onclick="saveRuntimeConfig()">Simpan &amp; Lanjut</button>
     </div>
@@ -594,7 +594,6 @@
   <script>
     // =========================================================================
     // KONFIGURASI SUPABASE
-    // Ganti DEFAULT_SUPABASE_ANON_KEY dengan anon public key project HANDOVER MO
     // =========================================================================
     const DEFAULT_SUPABASE_URL = 'https://gldkeyhwcdgliykrdfkz.supabase.co';
     const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_wxC-zEfPVNvt2HoqZ27Sng_VM4eGQCO';
@@ -648,6 +647,7 @@
     let stampedBlobUrl = null;
     let pdfRenderToken = 0;
     let showOffsetPanel = false;
+    let pdfLibPromise = null;
 
     // Signature Canvas State
     let sigTargetSlot = null;
@@ -762,7 +762,7 @@
       const url = $('cfg-url').value.trim().replace(/\/+$/, '');
       const key = $('cfg-key').value.trim();
       if (!url.startsWith('https://') || key.length < 20) {
-        $('cfg-err').textContent = 'Pastikan URL diawali https:// dan anon key valid.';
+        $('cfg-err').textContent = 'Pastikan URL diawali https:// dan anon/publishable key valid.';
         $('cfg-err').classList.remove('hidden');
         return;
       }
@@ -1581,6 +1581,39 @@
       });
     }
 
+    async function ensurePdfLibLoaded() {
+      if (window.PDFLib && window.PDFLib.PDFDocument) return true;
+      if (pdfLibPromise) return pdfLibPromise;
+
+      const urls = [
+        'https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js',
+        'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js',
+      ];
+
+      pdfLibPromise = (async () => {
+        for (const src of urls) {
+          try {
+            await new Promise((resolve, reject) => {
+              const s = document.createElement('script');
+              s.src = src;
+              s.async = true;
+              const t = setTimeout(() => { s.remove(); reject(new Error('timeout')); }, 6000);
+              s.onload = () => { clearTimeout(t); resolve(); };
+              s.onerror = () => { clearTimeout(t); s.remove(); reject(new Error('load error')); };
+              document.head.appendChild(s);
+            });
+            if (window.PDFLib && window.PDFLib.PDFDocument) return true;
+          } catch (_) {}
+        }
+        return false;
+      })();
+
+      const ok = await pdfLibPromise;
+      if (!ok) pdfLibPromise = null;
+      return ok;
+    }
+
     async function detectSignatureCoordsInPdf(pdfBytes) {
       const pdf = await pdfjsLib.getDocument({ data: pdfBytes.slice(0) }).promise;
 
@@ -1656,7 +1689,16 @@
     }
 
     async function buildStampedPdfBytes(originalBytes, sigs, offset) {
-      const pdfDoc = await PDFLib.PDFDocument.load(originalBytes.slice(0));
+      if (!sigs || sigs.length === 0) {
+        return { bytes: originalBytes.slice(0), matchedCount: 0, rawOnly: true };
+      }
+
+      const loaded = await ensurePdfLibLoaded();
+      if (!loaded) {
+        throw new Error('Library PDFLib gagal dimuat dari semua CDN (cdnjs / unpkg / jsdelivr). Cek koneksi atau ekstensi pemblokir browser.');
+      }
+
+      const pdfDoc = await window.PDFLib.PDFDocument.load(originalBytes.slice(0));
       const { pageIndex, found, foundY, createdByY } = await detectSignatureCoordsInPdf(originalBytes);
       const page = pdfDoc.getPage(pageIndex);
       const { width, height } = page.getSize();
@@ -1679,9 +1721,9 @@
       const maxW = Math.min(92, Math.max(60, minGap * 0.80)) * offset.scale;
       const baseMaxH = 26 * offset.scale;
 
-      const fontBold = await pdfDoc.embedFont(PDFLib.StandardFonts.HelveticaBold);
-      const fontReg = await pdfDoc.embedFont(PDFLib.StandardFonts.Helvetica);
-      const inkColor = PDFLib.rgb(0.05, 0.11, 0.26);
+      const fontBold = await pdfDoc.embedFont(window.PDFLib.StandardFonts.HelveticaBold);
+      const fontReg = await pdfDoc.embedFont(window.PDFLib.StandardFonts.Helvetica);
+      const inkColor = window.PDFLib.rgb(0.05, 0.11, 0.26);
 
       for (const s of sigs) {
         if (!s.signature_data_url) continue;
@@ -1735,7 +1777,7 @@
       }
 
       const saved = await pdfDoc.save();
-      return { bytes: saved, matchedCount: Object.keys(found).length };
+      return { bytes: saved, matchedCount: Object.keys(found).length, rawOnly: false };
     }
 
     async function renderLivePdfPreview() {
@@ -1757,7 +1799,7 @@
         if (token !== pdfRenderToken) return;
 
         const offset = getSavedOffset();
-        const { bytes: stampedBytes, matchedCount } = await buildStampedPdfBytes(cachedPdfBytes, activeSigs, offset);
+        const { bytes: stampedBytes, matchedCount, rawOnly } = await buildStampedPdfBytes(cachedPdfBytes, activeSigs, offset);
         if (token !== pdfRenderToken) return;
 
         stampedPdfBlob = new Blob([stampedBytes], { type: 'application/pdf' });
@@ -1787,10 +1829,15 @@
         }
 
         if (statusBadge) {
-          statusBadge.textContent = matchedCount > 0
-            ? `Posisi Auto (${matchedCount}/4 label) · ${activeSigs.length} TTD`
-            : `Posisi Estimasi · ${activeSigs.length} TTD`;
-          statusBadge.className = matchedCount > 0 ? 'badge st-completed' : 'badge st-ready_for_handover';
+          if (rawOnly) {
+            statusBadge.textContent = 'PDF Asli Siap · 0 TTD';
+            statusBadge.className = 'badge st-completed';
+          } else {
+            statusBadge.textContent = matchedCount > 0
+              ? `Posisi Auto (${matchedCount}/4 label) · ${activeSigs.length} TTD`
+              : `Posisi Estimasi · ${activeSigs.length} TTD`;
+            statusBadge.className = matchedCount > 0 ? 'badge st-completed' : 'badge st-ready_for_handover';
+          }
         }
       } catch (err) {
         if (token !== pdfRenderToken) return;
