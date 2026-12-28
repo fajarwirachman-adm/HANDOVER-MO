@@ -82,6 +82,16 @@
     .st-completed { background: var(--emerald-bg); color: #34d399; border: 1px solid rgba(16,185,129,0.35); }
     .st-cancelled { background: var(--red-bg); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); }
 
+    .target-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 7px; font-size: 12.5px; font-weight: 700;
+      background: rgba(245,158,11,0.14); border: 1px solid rgba(245,158,11,0.4); color: #fde68a;
+      word-break: break-word;
+    }
+    .target-pill.empty {
+      background: rgba(148,163,184,0.1); border-color: var(--border); color: var(--muted); font-weight: 500;
+    }
+
     .pill-count {
       display: inline-flex; align-items: center; justify-content: center;
       min-width: 20px; height: 20px; padding: 0 6px; margin-left: 6px;
@@ -151,7 +161,7 @@
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; }
     .filter-bar { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 10px; align-items: end; }
 
-    .mo-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+    .mo-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; }
     .mo-card {
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
       padding: 14px; cursor: pointer; transition: 0.15s ease;
@@ -168,8 +178,19 @@
     }
     .sig-dot.done { background: var(--emerald-bg); border-color: rgba(16,185,129,0.4); color: #34d399; }
 
-    .line-card { background: #0f172a; border: 1px solid var(--border); border-radius: 10px; padding: 13px; margin-bottom: 10px; }
-    .line-card.picked { border-color: rgba(16,185,129,0.45); background: rgba(16,185,129,0.05); }
+    /* Target Banner in Detail */
+    .target-banner {
+      background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.38);
+      border-radius: 10px; padding: 11px 13px; margin-bottom: 14px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+
+    /* Checklist Progress Bar */
+    .prog-track { width: 100%; height: 8px; background: #0f172a; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); margin-bottom: 12px; }
+    .prog-fill { height: 100%; background: var(--emerald); transition: width 0.2s ease; }
+
+    .line-card { background: #0f172a; border: 1px solid var(--border); border-radius: 10px; padding: 13px; margin-bottom: 10px; transition: 0.15s ease; }
+    .line-card.picked { border-color: rgba(16,185,129,0.55); background: rgba(16,185,129,0.06); }
     .line-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
     .item-code { font-family: var(--mono); font-size: 16px; font-weight: 800; color: #60a5fa; }
     .item-desc { font-size: 14px; font-weight: 600; margin: 4px 0 8px; }
@@ -180,12 +201,25 @@
     .qty-box span { display: block; font-size: 10.5px; color: var(--muted); text-transform: uppercase; }
     .qty-box strong { font-family: var(--mono); font-size: 15px; }
     .pick-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-top: 8px; border-top: 1px dashed var(--border); }
-    .check-label { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13.5px; cursor: pointer; user-select: none; min-height: 36px; }
-    .check-label input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--emerald); cursor: pointer; }
+    .check-label { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14px; cursor: pointer; user-select: none; min-height: 38px; }
+    .check-label input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--emerald); cursor: pointer; }
 
     .meta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
     .meta-item span { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; }
     .meta-item strong { font-size: 13.5px; font-weight: 700; word-break: break-word; }
+
+    /* Multi-file list */
+    .file-list { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; text-align: left; }
+    .file-chip {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 10px; font-size: 12.5px;
+    }
+    .batch-bar {
+      display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px;
+      background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.38);
+      border-radius: 12px; padding: 14px; margin-bottom: 14px;
+    }
 
     /* Live PDF Preview */
     .pdf-preview-wrap {
@@ -208,11 +242,13 @@
     .sig-slot.locked { opacity: 0.72; }
     .sig-slot-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
     .sig-slot-title { font-weight: 800; font-size: 13.5px; }
-    .sig-img-wrap { background: #fff; border-radius: 8px; height: 95px; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 1px solid #cbd5e1; }
+    .sig-img-wrap { background: #fff; border-radius: 8px; height: 90px; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 1px solid #cbd5e1; }
     .sig-img-wrap img { max-width: 100%; max-height: 100%; object-fit: contain; }
-    .sig-empty { height: 95px; border-radius: 8px; border: 1px dashed var(--border); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 12.5px; text-align: center; padding: 8px; }
+    .sig-empty { height: 90px; border-radius: 8px; border: 1px dashed var(--border); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 12.5px; text-align: center; padding: 8px; }
     .sig-info { font-size: 12px; color: var(--muted); line-height: 1.35; }
     .sig-info strong { color: var(--text); }
+    .sig-name-edit { display: flex; gap: 6px; align-items: center; }
+    .sig-name-edit input { min-height: 34px; padding: 5px 9px; font-size: 13px; }
     .sig-btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
 
     .pending-card {
@@ -235,8 +271,9 @@
     .audit-item:last-child { border-bottom: none; }
     .audit-time { font-family: var(--mono); color: var(--muted); white-space: nowrap; }
 
-    .dropzone { border: 2px dashed var(--border); border-radius: 12px; padding: 26px; text-align: center; background: #0f172a; margin-bottom: 12px; }
-    .dropzone input[type="file"] { max-width: 320px; margin-top: 10px; }
+    .dropzone { border: 2px dashed var(--border); border-radius: 12px; padding: 22px; text-align: center; background: #0f172a; margin-bottom: 12px; transition: 0.15s ease; }
+    .dropzone.dragover { border-color: var(--primary); background: rgba(59,130,246,0.08); }
+    .dropzone input[type="file"] { max-width: 340px; margin-top: 10px; }
 
     #toast {
       position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
@@ -286,7 +323,7 @@
         <div class="logo-box">MO</div>
         <div>
           <h1 class="brand-title">Move Order Handover</h1>
-          <div style="font-size:12px;color:var(--muted);">TTD Langsung di PDF Asli Oracle</div>
+          <div style="font-size:12px;color:var(--muted);">Multi-PDF Oracle &amp; TTD Langsung di PDF Asli</div>
         </div>
       </div>
 
@@ -326,7 +363,7 @@
         <div class="field">
           <label>Role yang Diajukan</label>
           <select id="reg-role">
-            <option value="storekeeper">Storekeeper (TTD Issued / Received)</option>
+            <option value="storekeeper">Storekeeper (Checklist &amp; TTD Issued / Received)</option>
             <option value="admin">Admin (Full Akses Semua Fitur &amp; TTD)</option>
             <option value="spv">SPV (Full Akses &amp; TTD Semua Kolom)</option>
           </select>
@@ -376,7 +413,7 @@
     <main class="container">
       <nav class="nav-tabs" id="nav-tabs">
         <button class="tab-btn active" data-tab="queue" onclick="switchTab('queue')">Antrean &amp; Daftar MO</button>
-        <button class="tab-btn hidden" id="tab-btn-upload" data-tab="upload" onclick="switchTab('upload')">Upload MO Baru</button>
+        <button class="tab-btn hidden" id="tab-btn-upload" data-tab="upload" onclick="switchTab('upload')">Upload Banyak PDF MO</button>
         <button class="tab-btn hidden" id="tab-btn-users" data-tab="users" onclick="switchTab('users')">
           Manajemen User <span id="pending-badge" class="pill-count hidden">0</span>
         </button>
@@ -394,8 +431,8 @@
         <div class="card">
           <div class="filter-bar">
             <div class="field" style="margin:0;">
-              <label>Cari MO / Project / Created By</label>
-              <input id="f-search" type="text" placeholder="cth: 56737536 atau HUSKPAC..." oninput="renderMoList()" />
+              <label>Cari MO / Tujuan / Project / Created By</label>
+              <input id="f-search" type="text" placeholder="cth: 56737536, Pak Budi, Workshop, HUSKPAC..." oninput="renderMoList()" />
             </div>
             <div class="field" style="margin:0;">
               <label>Status</label>
@@ -429,38 +466,40 @@
         <div id="detail-content"></div>
       </section>
 
-      <!-- TAB: UPLOAD MO (PDF ONLY - ADMIN & SPV) -->
+      <!-- TAB: UPLOAD BANYAK PDF MO -->
       <section id="tab-upload" class="hidden">
         <div class="card">
-          <h2 style="margin:0 0 6px;font-size:17px;">Upload PDF Move Order Pick Slip (Oracle)</h2>
+          <h2 style="margin:0 0 6px;font-size:17px;">Upload Banyak PDF Move Order (Oracle)</h2>
           <p style="margin:0 0 14px;font-size:13px;color:var(--muted);">
-            Upload file hasil <strong>Save as PDF</strong> dari browser Oracle (<code>FNDWRR.exe</code>). Nantinya semua tanda tangan akan langsung dicap di atas layout PDF asli ini tanpa membuat format baru.
+            Pilih atau tarik (<em>drag &amp; drop</em>) <strong>beberapa file PDF sekaligus</strong>. Setiap MO akan otomatis dipisah ke kartu preview sendiri lengkap dengan kolom <strong>Tujuan MO (Untuk Siapa)</strong>.
           </p>
 
-          <div class="dropzone">
-            <div style="font-weight:700;">Pilih file PDF Move Order</div>
-            <div style="font-size:12px;color:var(--muted);margin-top:3px;">Format file wajib <strong>.pdf</strong> (bisa 1 halaman atau multi-halaman).</div>
-            <input id="pdf-file-input" type="file" accept="application/pdf,.pdf" />
-            <div id="pdf-file-info" style="font-size:12.5px;color:#60a5fa;margin-top:8px;"></div>
+          <div class="dropzone" id="pdf-dropzone">
+            <div style="font-weight:700;">Pilih atau tarik banyak file PDF Move Order ke sini</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:3px;">Bisa pilih sekaligus dengan <code>Ctrl</code> / <code>Shift</code> atau tambah file bertahap.</div>
+            <input id="pdf-file-input" type="file" accept="application/pdf,.pdf" multiple />
+            <div id="selected-files-list" class="file-list hidden"></div>
           </div>
 
           <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;">
-            <label class="check-label">
-              <input id="req-spv-checkbox" type="checkbox" checked />
-              <span>Wajib TTD SPV (Store Officer)</span>
-            </label>
-            <button id="parse-btn" class="btn btn-primary" onclick="handleParse()">Baca PDF &amp; Preview</button>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;">
+              <label class="check-label">
+                <input id="req-spv-checkbox" type="checkbox" checked />
+                <span>Wajib TTD SPV (Store Officer)</span>
+              </label>
+              <button type="button" class="btn btn-sm btn-danger hidden" id="clear-files-btn" onclick="clearSelectedFiles()">Hapus Semua File</button>
+            </div>
+            <button id="parse-btn" class="btn btn-primary" onclick="handleParseAll()">Baca Semua PDF &amp; Preview</button>
           </div>
+          <div id="parse-progress" style="font-size:12.5px;color:#60a5fa;margin-top:10px;" class="hidden"></div>
         </div>
 
         <div id="parse-err" class="alert alert-err hidden"></div>
-        <div id="manual-fallback-box" class="hidden" style="margin-bottom:14px;">
-          <button type="button" class="btn btn-amber" onclick="addManualDraftForPdf()">Tetap Upload PDF Ini (Isi Header Manual)</button>
-        </div>
+        <div id="batch-bar" class="batch-bar hidden"></div>
         <div id="preview-container"></div>
       </section>
 
-      <!-- TAB: MANAJEMEN USER (ADMIN & SPV) -->
+      <!-- TAB: MANAJEMEN USER -->
       <section id="tab-users" class="hidden">
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
@@ -496,7 +535,7 @@
     </main>
   </div>
 
-  <!-- 4. MODAL SIGNATURE PAD -->
+  <!-- 4. MODAL SIGNATURE PAD (NAMA MANUAL DARI KEYBOARD, KOSONG DEFAULT) -->
   <div id="sig-modal" class="modal-backdrop hidden">
     <div class="modal">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
@@ -508,12 +547,12 @@
       </div>
       <div id="sig-modal-err" class="alert alert-err hidden"></div>
       <div class="field">
-        <label id="sig-name-label">Nama Terang</label>
-        <input id="sig-signer-name" type="text" placeholder="Nama lengkap penandatangan" />
+        <label id="sig-name-label">Nama di Bawah TTD (Ketik lewat Keyboard)</label>
+        <input id="sig-signer-name" type="text" autocomplete="off" placeholder="Ketik nama terang di sini (kosongkan jika tidak perlu nama)" />
       </div>
       <div class="field">
-        <label>Dept / NRP (Opsional / disarankan untuk Received By)</label>
-        <input id="sig-signer-dept" type="text" placeholder="cth: Produksi / NRP 12345" />
+        <label>Dept / Keterangan Tambahan (Opsional)</label>
+        <input id="sig-signer-dept" type="text" autocomplete="off" placeholder="cth: Produksi / Piping / NRP" />
       </div>
       <div class="sig-canvas-box">
         <canvas id="sig-canvas"></canvas>
@@ -540,7 +579,6 @@
         'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     }
 
-    // Matriks TTD: Admin & SPV bebas di semua 4 kolom; Storekeeper hanya Issued & Received
     const SLOT_META = [
       { key: 'transacted_by', label: 'Transacted By', allowed: ['admin', 'spv'],                rx: /transacted\s+by/i },
       { key: 'issued_by',     label: 'Issued By',     allowed: ['admin', 'storekeeper', 'spv'], rx: /issued\s+by/i },
@@ -570,10 +608,10 @@
     let activeLines = [];
     let activeSigs = [];
     let activeAudits = [];
-    let selectedPdfFile = null;
+
+    // Multi-PDF Upload State
+    let selectedPdfFiles = [];
     let parsedDrafts = [];
-    let parsedRawText = '';
-    let parsedHash = '';
     let realtimeChannel = null;
     let refreshTimer = null;
 
@@ -612,7 +650,7 @@
       el.style.borderColor = isError ? '#ef4444' : '#3b82f6';
       el.classList.remove('hidden');
       clearTimeout(el._t);
-      el._t = setTimeout(() => el.classList.add('hidden'), 3500);
+      el._t = setTimeout(() => el.classList.add('hidden'), 3600);
     }
 
     function formatDate(iso) {
@@ -874,10 +912,10 @@
       if (realtimeChannel) sb.removeChannel(realtimeChannel);
       realtimeChannel = sb
         .channel('mo-live-updates')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'move_orders' }, () => scheduleRefresh(false, false))
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'move_order_lines' }, () => scheduleRefresh(true, false))
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'move_order_signatures' }, () => scheduleRefresh(true, false))
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => scheduleRefresh(false, true))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'move_orders' }, () => scheduleRefresh('queue'))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'move_order_lines' }, () => scheduleRefresh('lines'))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'move_order_signatures' }, () => scheduleRefresh('sigs'))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => scheduleRefresh('users'))
         .subscribe((status) => {
           const el = $('rt-status');
           if (status === 'SUBSCRIBED') { el.textContent = '● Realtime aktif'; el.style.color = '#34d399'; }
@@ -885,16 +923,18 @@
         });
     }
 
-    function scheduleRefresh(refreshDetailToo, refreshUsersToo) {
+    function scheduleRefresh(source) {
       clearTimeout(refreshTimer);
       refreshTimer = setTimeout(async () => {
-        if (refreshUsersToo && isManager()) {
+        if (source === 'users' && isManager()) {
           await refreshPendingBadge();
           if (!$('tab-users').classList.contains('hidden')) await loadUsers();
           return;
         }
         await loadMoveOrders(true);
-        if (refreshDetailToo && activeMo) await openMoDetail(activeMo.id, true);
+        if (activeMo && (source === 'lines' || source === 'sigs')) {
+          await openMoDetail(activeMo.id, true, source === 'sigs');
+        }
       }, 350);
     }
 
@@ -920,7 +960,7 @@
     }
 
     // =========================================================================
-    // DAFTAR MOVE ORDER
+    // DAFTAR MOVE ORDER (MENAMPILKAN TUJUAN & PROGRES CHECKLIST)
     // =========================================================================
     async function loadMoveOrders(silent = false) {
       const { data, error } = await sb
@@ -958,7 +998,7 @@
         if (st !== 'all' && m.status !== st) return false;
         if (dt && m.move_ord_date !== dt) return false;
         if (q) {
-          const hay = [m.move_ord_no, m.project_no, m.created_by_oracle, m.ord_type, m.trans_type]
+          const hay = [m.move_ord_no, m.handover_target, m.project_no, m.created_by_oracle, m.ord_type, m.trans_type]
             .filter(Boolean).join(' ').toLowerCase();
           if (!hay.includes(q)) return false;
         }
@@ -975,6 +1015,11 @@
         const sigs = new Set((m.move_order_signatures || []).map((s) => s.slot));
         const lines = m.move_order_lines || [];
         const picked = lines.filter((l) => l.pick_confirmed).length;
+        const allPicked = lines.length > 0 && picked === lines.length;
+        const targetHtml = m.handover_target
+          ? `<div class="target-pill">Untuk: ${escapeHtml(m.handover_target)}</div>`
+          : `<div class="target-pill empty">Tujuan belum diisi</div>`;
+
         return `
           <div class="mo-card" onclick="openMoDetail('${m.id}')">
             <div class="mo-card-top">
@@ -984,8 +1029,11 @@
               </div>
               <span class="badge st-${m.status}">${escapeHtml(STATUS_LABEL[m.status] || m.status)}</span>
             </div>
+            ${targetHtml}
             <div class="mo-meta">
-              <div>Tanggal MO: <strong style="color:var(--text);">${formatDate(m.move_ord_date)}</strong> · ${lines.length} item (${picked}/${lines.length} siap)</div>
+              <div>Tanggal MO: <strong style="color:var(--text);">${formatDate(m.move_ord_date)}</strong> ·
+                <strong style="color:${allPicked ? '#34d399' : '#fbbf24'};">${allPicked ? '☑' : '☐'} ${picked}/${lines.length} item siap</strong>
+              </div>
               <div>Tipe: ${escapeHtml(m.ord_type || '-')} · ${escapeHtml(m.trans_type || '-')}</div>
               <div>Created By: ${escapeHtml(m.created_by_oracle || '-')}</div>
             </div>
@@ -1000,9 +1048,9 @@
     }
 
     // =========================================================================
-    // DETAIL MO + LIVE PDF STAMPING (LANGSUNG DI PDF ASLI)
+    // DETAIL MO (HEADER + TUJUAN + CHECKLIST + TTD + PDF ASLI)
     // =========================================================================
-    async function openMoDetail(id, isRealtimeRefresh = false) {
+    async function openMoDetail(id, isRealtimeRefresh = false, reloadPdf = true) {
       const [moRes, lineRes, sigRes, audRes] = await Promise.all([
         sb.from('move_orders').select('*').eq('id', id).single(),
         sb.from('move_order_lines').select('*').eq('move_order_id', id).order('sr_no', { ascending: true }),
@@ -1017,6 +1065,7 @@
 
       if (cachedPdfPath !== moRes.data.source_file_path) {
         clearPdfCache();
+        reloadPdf = true;
       }
       activeMo = moRes.data;
       activeLines = lineRes.data || [];
@@ -1028,7 +1077,40 @@
         switchTab('detail');
       }
       renderDetail();
-      await renderLivePdfPreview();
+      if (reloadPdf) {
+        await renderLivePdfPreview();
+      } else {
+        rebindPreviewCanvasOrSkip();
+      }
+    }
+
+    // Jika checkbox di-toggle tanpa perubahan PDF, render ulang preview dari blob cache agar super cepat
+    async function rebindPreviewCanvasOrSkip() {
+      if (!activeMo?.source_file_path) return;
+      if (!stampedPdfBlob) { await renderLivePdfPreview(); return; }
+      const box = $('pdf-preview-pages');
+      const statusBadge = $('pdf-stamp-status');
+      if (!box) return;
+      const bytes = new Uint8Array(await stampedPdfBlob.arrayBuffer());
+      const pdfDoc = await pdfjsLib.getDocument({ data: bytes }).promise;
+      box.innerHTML = '';
+      const containerW = Math.max(300, Math.min(920, (box.clientWidth || 760) - 24));
+      for (let p = 1; p <= pdfDoc.numPages; p++) {
+        const page = await pdfDoc.getPage(p);
+        const vp1 = page.getViewport({ scale: 1 });
+        const renderScale = Math.min(2.2, (containerW / vp1.width) * Math.min(window.devicePixelRatio || 1, 1.8));
+        const vp = page.getViewport({ scale: renderScale });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.floor(vp.width);
+        canvas.height = Math.floor(vp.height);
+        canvas.style.width = `${Math.min(containerW, vp1.width * 1.4)}px`;
+        box.appendChild(canvas);
+        await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+      }
+      if (statusBadge) {
+        statusBadge.textContent = `PDF siap · ${activeSigs.length} TTD`;
+        statusBadge.className = 'badge st-completed';
+      }
     }
 
     function closeDetail() {
@@ -1036,6 +1118,19 @@
       clearPdfCache();
       switchTab('queue');
       loadMoveOrders(true);
+    }
+
+    function updateChecklistSummaryDOM() {
+      const total = activeLines.length;
+      const picked = activeLines.filter((l) => l.pick_confirmed).length;
+      const pct = total > 0 ? Math.round((picked / total) * 100) : 0;
+      const badge = $('checklist-prog-badge');
+      const bar = $('checklist-prog-bar');
+      if (badge) {
+        badge.textContent = `${picked} / ${total} Item Siap (${pct}%)`;
+        badge.className = `badge ${total > 0 && picked === total ? 'st-completed' : picked > 0 ? 'st-ready_for_handover' : 'st-uploaded'}`;
+      }
+      if (bar) bar.style.width = `${pct}%`;
     }
 
     function renderDetail() {
@@ -1066,9 +1161,13 @@
       }
       $('detail-actions').innerHTML = btns;
 
-      const linesHtml = activeLines.length
+      const totalLines = activeLines.length;
+      const pickedCount = activeLines.filter((l) => l.pick_confirmed).length;
+      const pct = totalLines > 0 ? Math.round((pickedCount / totalLines) * 100) : 0;
+
+      const linesHtml = totalLines
         ? activeLines.map((ln) => `
-          <div class="line-card ${ln.pick_confirmed ? 'picked' : ''}">
+          <div class="line-card ${ln.pick_confirmed ? 'picked' : ''}" id="line-card-${ln.id}">
             <div class="line-top">
               <div>
                 <div class="item-code">${escapeHtml(ln.item_code)}</div>
@@ -1077,7 +1176,7 @@
               <span class="tag">Sr #${ln.sr_no}${ln.op_sq != null ? ` · Op ${ln.op_sq}` : ''}</span>
             </div>
             <div class="tag-row">
-              <span class="tag">Locator: ${escapeHtml(ln.locator || '-')}</span>
+              <span class="tag" style="color:#60a5fa;border-color:rgba(59,130,246,0.4);">Locator: ${escapeHtml(ln.locator || '-')}</span>
               <span class="tag">Job: ${escapeHtml(ln.job_no || '-')}</span>
               <span class="tag">Tgl Trans: ${formatDate(ln.trans_date)}</span>
             </div>
@@ -1091,14 +1190,17 @@
             <div class="pick-row">
               <label class="check-label">
                 <input type="checkbox" ${ln.pick_confirmed ? 'checked' : ''} ${locked ? 'disabled' : ''} onchange="toggleLinePick('${ln.id}', this.checked)" />
-                <span>${ln.pick_confirmed ? 'Sudah disiapkan / dicek fisik' : 'Tandai sudah disiapkan'}</span>
+                <span id="line-status-${ln.id}" style="color:${ln.pick_confirmed ? '#34d399' : '#f1f5f9'};">
+                  ${ln.pick_confirmed ? `Sudah disiapkan${ln.pick_confirmed_at ? ` (${formatDateTime(ln.pick_confirmed_at)})` : ''}` : 'Belum disiapkan — centang jika sudah siap'}
+                </span>
               </label>
               <input type="text" placeholder="Catatan barang (opsional)..." value="${escapeHtml(ln.handover_notes || '')}"
                 ${locked ? 'disabled' : ''} style="flex:1;min-width:190px;"
+                onkeydown="if(event.key==='Enter'){this.blur();}"
                 onblur="saveLineNote('${ln.id}', this.value)" />
             </div>
           </div>`).join('')
-        : `<div style="color:var(--muted);font-size:13px;">Tidak ada data baris item ter-ekstrak (TTD tetap langsung dicap ke PDF asli di atas).</div>`;
+        : `<div style="color:var(--muted);font-size:13px;">Tidak ada baris item ter-ekstrak dari PDF ini.</div>`;
 
       const sigMap = {};
       activeSigs.forEach((s) => { sigMap[s.slot] = s; });
@@ -1114,13 +1216,28 @@
         if (s) {
           bodyHtml = `
             <div class="sig-img-wrap"><img src="${s.signature_data_url}" alt="TTD ${escapeHtml(slot.label)}" /></div>
+            ${mgr ? `
+              <div class="field" style="margin:0;">
+                <label style="font-size:11px;">Nama di Bawah TTD (Ketik Keyboard)</label>
+                <div class="sig-name-edit">
+                  <input id="sig-edit-name-${s.id}" type="text" autocomplete="off"
+                    placeholder="Kosongkan jika tanpa nama"
+                    value="${escapeHtml(s.signer_name || '')}"
+                    onkeydown="if(event.key==='Enter'){saveSignerNameInline('${s.id}', '${escapeHtml(slot.label)}');}" />
+                  <button class="btn btn-sm btn-primary" type="button" onclick="saveSignerNameInline('${s.id}', '${escapeHtml(slot.label)}')">Simpan Nama</button>
+                </div>
+              </div>
+            ` : `
+              <div class="sig-info">
+                <div>Nama tercetak: <strong>${escapeHtml(s.signer_name || '(Tanpa nama)')}</strong>${s.signer_dept_or_nrp ? ` · ${escapeHtml(s.signer_dept_or_nrp)}` : ''}</div>
+              </div>
+            `}
             <div class="sig-info">
-              <div><strong>${escapeHtml(s.signer_name)}</strong>${s.signer_dept_or_nrp ? ` · ${escapeHtml(s.signer_dept_or_nrp)}` : ''}</div>
-              <div>Sesi: <span class="badge role-${s.signer_role_snapshot}" style="font-size:10px;padding:1px 6px;">${s.signer_role_snapshot}</span> · ${formatDateTime(s.signed_at)}</div>
+              <div>Waktu TTD: ${formatDateTime(s.signed_at)}${s.signer_dept_or_nrp ? ` · ${escapeHtml(s.signer_dept_or_nrp)}` : ''}</div>
             </div>
             ${mgr ? `
               <div class="sig-btn-row">
-                <button class="btn btn-sm" style="flex:1;" onclick="openSigModal('${slot.key}')">Ganti TTD</button>
+                <button class="btn btn-sm" style="flex:1;" onclick="openSigModal('${slot.key}')">TTD Ulang</button>
                 <button class="btn btn-sm btn-danger" onclick="deleteSignature('${s.id}', '${escapeHtml(slot.label)}')">Hapus</button>
               </div>` : ''}
           `;
@@ -1153,13 +1270,34 @@
             </div>`).join('')
         : '<div style="color:var(--muted);font-size:13px;">Belum ada riwayat log.</div>';
 
+      const targetBannerHtml = mgr
+        ? `
+          <div class="target-banner">
+            <div style="flex:1;min-width:220px;">
+              <div style="font-size:11px;font-weight:700;color:#fbbf24;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px;">Tujuan MO ${escapeHtml(m.move_ord_no)} (Untuk Siapa / Dept / Area)</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <input id="detail-target-input" type="text" placeholder="cth: Pak Budi / Workshop Assy / Line 2"
+                  value="${escapeHtml(m.handover_target || '')}" style="flex:1;min-width:200px;"
+                  onkeydown="if(event.key==='Enter'){saveHandoverTarget();}" />
+                <button class="btn btn-amber btn-sm" type="button" onclick="saveHandoverTarget()">Simpan Tujuan</button>
+              </div>
+            </div>
+          </div>`
+        : `
+          <div class="target-banner">
+            <div>
+              <div style="font-size:11px;font-weight:700;color:#fbbf24;text-transform:uppercase;">Tujuan MO ${escapeHtml(m.move_ord_no)}</div>
+              <div style="font-size:15px;font-weight:800;color:#fde68a;">${escapeHtml(m.handover_target || 'Belum ditentukan')}</div>
+            </div>
+          </div>`;
+
       const pdfSectionHtml = m.source_file_path
         ? `
           <div class="card">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
               <div>
                 <h3 style="margin:0;font-size:15px;">Pratinjau Printout PDF Asli (+ TTD)</h3>
-                <div style="font-size:12px;color:var(--muted);">Semua tanda tangan dicap langsung ke file PDF Oracle yang di-upload.</div>
+                <div style="font-size:12px;color:var(--muted);">Tanda tangan dicap langsung ke PDF asli Oracle; nama yang dicetak mengikuti ketikan manual di bawah TTD.</div>
               </div>
               <span id="pdf-stamp-status" class="badge st-preparing">Memuat PDF...</span>
             </div>
@@ -1182,11 +1320,11 @@
               <div style="color:var(--muted);padding:20px;">Menyiapkan pratinjau PDF...</div>
             </div>
           </div>`
-        : `<div class="alert alert-warn">Move Order ini tidak memiliki file PDF asli tersimpan (dibuat sebelum mode PDF wajib).</div>`;
+        : `<div class="alert alert-warn">Move Order ini tidak memiliki file PDF asli tersimpan.</div>`;
 
       $('detail-content').innerHTML = `
         <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
             <div>
               <div style="font-family:var(--mono);font-size:22px;font-weight:900;">
                 MO ${escapeHtml(m.move_ord_no)}${m.revision_no > 1 ? ` <span style="color:#fbbf24;font-size:14px;">REV ${m.revision_no}</span>` : ''}
@@ -1195,6 +1333,7 @@
             </div>
             <span class="badge st-${m.status}" style="font-size:12.5px;padding:6px 12px;">${escapeHtml(STATUS_LABEL[m.status] || m.status)}</span>
           </div>
+          ${targetBannerHtml}
           <div class="meta-grid">
             <div class="meta-item"><span>Project No</span><strong style="font-family:var(--mono);color:#60a5fa;">${escapeHtml(m.project_no || '-')}</strong></div>
             <div class="meta-item"><span>Tanggal MO</span><strong>${formatDate(m.move_ord_date)}</strong></div>
@@ -1207,6 +1346,22 @@
         </div>
 
         <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <h3 style="margin:0;font-size:15.5px;">Checklist Persiapan Barang</h3>
+              <span id="checklist-prog-badge" class="badge ${totalLines > 0 && pickedCount === totalLines ? 'st-completed' : pickedCount > 0 ? 'st-ready_for_handover' : 'st-uploaded'}">${pickedCount} / ${totalLines} Item Siap (${pct}%)</span>
+            </div>
+            ${(!locked && totalLines > 1) ? `
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="btn btn-sm btn-emerald" type="button" onclick="toggleAllLinePicks(true)">Tandai Semua Siap</button>
+                <button class="btn btn-sm" type="button" onclick="toggleAllLinePicks(false)">Reset Ceklis</button>
+              </div>` : ''}
+          </div>
+          <div class="prog-track"><div id="checklist-prog-bar" class="prog-fill" style="width:${pct}%;"></div></div>
+          ${linesHtml}
+        </div>
+
+        <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
             <h3 style="margin:0;font-size:15px;">Tanda Tangan Serah Terima (4 Kolom)</h3>
             <span style="font-size:12px;color:var(--muted);">Role aktif: <strong style="color:var(--text);">${role.toUpperCase()}</strong></span>
@@ -1215,11 +1370,6 @@
         </div>
 
         ${pdfSectionHtml}
-
-        <div class="card">
-          <h3 style="margin:0 0 12px;font-size:15px;">Checklist Persiapan Barang (${activeLines.length} baris)</h3>
-          ${linesHtml}
-        </div>
 
         <div class="card">
           <h3 style="margin:0 0 10px;font-size:15px;">Riwayat Audit</h3>
@@ -1252,7 +1402,7 @@
       await renderLivePdfPreview();
     }
 
-    // Hapus background putih & potong padding kosong agar stempel TTD seperti tinta asli
+    // Hapus background putih & potong margin kosong agar tinta terlihat rapi
     function cropAndCleanSignatureDataUrl(dataUrl) {
       return new Promise((resolve) => {
         const img = new Image();
@@ -1287,7 +1437,7 @@
 
           if (maxX < minX || maxY < minY) return resolve(dataUrl);
 
-          const pad = 6;
+          const pad = 4;
           minX = Math.max(0, minX - pad);
           minY = Math.max(0, minY - pad);
           maxX = Math.min(w - 1, maxX + pad);
@@ -1305,7 +1455,7 @@
       });
     }
 
-    // Cari koordinat persis label TTD di dalam PDF asli Oracle (mendukung teks utuh maupun terpisah per kata)
+    // Deteksi koordinat label TTD sekaligus baris "Created By" agar TTD tidak menabrak teks di atasnya
     async function detectSignatureCoordsInPdf(pdfBytes) {
       const pdf = await pdfjsLib.getDocument({ data: pdfBytes.slice(0) }).promise;
 
@@ -1329,15 +1479,11 @@
           row.chunks.push({ x, str: it.str, width: it.width || it.str.length * charW });
         }
 
-        const found = {};
-        let foundY = null;
-
-        for (const row of rows) {
+        const builtRows = rows.map((row) => {
           row.chunks.sort((a, b) => a.x - b.x);
           let rowText = '';
           const charX = [];
           let prevEnd = null;
-
           for (const ch of row.chunks) {
             if (prevEnd !== null && ch.x - prevEnd > charW * 0.35) {
               rowText += ' ';
@@ -1351,30 +1497,42 @@
             }
             prevEnd = ch.x + ch.width;
           }
+          return { y: row.y, rowText, charX };
+        });
 
+        const found = {};
+        let foundY = null;
+
+        for (const br of builtRows) {
           for (const meta of SLOT_META) {
             if (found[meta.key]) continue;
-            const m = meta.rx.exec(rowText);
-            if (m && charX[m.index] && charX[m.index + m[0].length - 1]) {
-              const xStart = charX[m.index].s;
-              const xEnd = charX[m.index + m[0].length - 1].e;
-              found[meta.key] = { centerX: (xStart + xEnd) / 2, labelY: row.y, xStart, xEnd };
-              foundY = row.y;
+            const m = meta.rx.exec(br.rowText);
+            if (m && br.charX[m.index] && br.charX[m.index + m[0].length - 1]) {
+              const xStart = br.charX[m.index].s;
+              const xEnd = br.charX[m.index + m[0].length - 1].e;
+              found[meta.key] = { centerX: (xStart + xEnd) / 2, labelY: br.y, xStart, xEnd };
+              foundY = br.y;
             }
           }
         }
 
         if (Object.keys(found).length > 0) {
-          return { pageIndex: p - 1, found, foundY };
+          let createdByY = null;
+          for (const br of builtRows) {
+            if (/created\s+by/i.test(br.rowText) && br.y > foundY) {
+              if (createdByY === null || br.y < createdByY) createdByY = br.y;
+            }
+          }
+          return { pageIndex: p - 1, found, foundY, createdByY };
         }
       }
 
-      return { pageIndex: pdf.numPages - 1, found: {}, foundY: null };
+      return { pageIndex: pdf.numPages - 1, found: {}, foundY: null, createdByY: null };
     }
 
     async function buildStampedPdfBytes(originalBytes, sigs, offset) {
       const pdfDoc = await PDFLib.PDFDocument.load(originalBytes.slice(0));
-      const { pageIndex, found, foundY } = await detectSignatureCoordsInPdf(originalBytes);
+      const { pageIndex, found, foundY, createdByY } = await detectSignatureCoordsInPdf(originalBytes);
       const page = pdfDoc.getPage(pageIndex);
       const { width, height } = page.getSize();
 
@@ -1386,7 +1544,6 @@
       };
       const baseY = foundY !== null ? foundY : height * 0.56;
 
-      // Hitung jarak antar kolom agar TTD tidak tabrakan
       const detectedXs = Object.values(found).map((v) => v.centerX).sort((a, b) => a - b);
       let minGap = width * 0.23;
       for (let i = 1; i < detectedXs.length; i++) {
@@ -1394,8 +1551,8 @@
         if (g > 35 && g < minGap) minGap = g;
       }
 
-      const maxW = Math.min(115, Math.max(70, minGap * 0.86)) * offset.scale;
-      const maxH = 42 * offset.scale;
+      const maxW = Math.min(92, Math.max(60, minGap * 0.80)) * offset.scale;
+      const baseMaxH = 26 * offset.scale;
 
       const fontBold = await pdfDoc.embedFont(PDFLib.StandardFonts.HelveticaBold);
       const fontReg = await pdfDoc.embedFont(PDFLib.StandardFonts.Helvetica);
@@ -1408,28 +1565,36 @@
           labelY: baseY,
         };
 
+        // Jaga agar TTD Transacted By / Issued By tidak menabrak baris "Created By"
+        let slotMaxH = baseMaxH;
+        const isLeftPair = s.slot === 'transacted_by' || s.slot === 'issued_by';
+        if (isLeftPair && createdByY !== null) {
+          const gapToCreated = createdByY - pos.labelY;
+          if (gapToCreated > 14 && gapToCreated < 60) {
+            slotMaxH = Math.max(16, Math.min(baseMaxH, (gapToCreated - 13) * offset.scale));
+          }
+        }
+
         try {
           const cleanDataUrl = await cropAndCleanSignatureDataUrl(s.signature_data_url);
           const pngBytes = dataUrlToUint8Array(cleanDataUrl);
           const pngImg = await pdfDoc.embedPng(pngBytes);
 
-          const ratio = Math.min(maxW / pngImg.width, maxH / pngImg.height, 1.8);
+          const ratio = Math.min(maxW / pngImg.width, slotMaxH / pngImg.height, 1.6);
           const drawW = pngImg.width * ratio;
           const drawH = pngImg.height * ratio;
 
           const drawX = Math.max(4, Math.min(width - drawW - 4, pos.centerX - drawW / 2 + offset.x));
-          const drawY = Math.max(4, Math.min(height - drawH - 4, pos.labelY + 11 + offset.y));
+          const drawY = Math.max(4, Math.min(height - drawH - 4, pos.labelY + 9 + offset.y));
 
           page.drawImage(pngImg, { x: drawX, y: drawY, width: drawW, height: drawH });
 
-          // Nama terang + Dept/NRP + Timestamp rapi di bawah garis putus-putus label
+          // Hanya cetak nama jika diketik manual (tidak pernah memakai username akun)
           const lines = [];
           const nm = sanitizeWinAnsi(s.signer_name).trim();
-          if (nm) lines.push({ text: nm.slice(0, 26), font: fontBold, size: 6.2 });
-          if (s.signer_dept_or_nrp) {
-            const dp = sanitizeWinAnsi(s.signer_dept_or_nrp).trim();
-            if (dp) lines.push({ text: dp.slice(0, 28), font: fontReg, size: 5.5 });
-          }
+          if (nm) lines.push({ text: nm.slice(0, 28), font: fontBold, size: 6.2 });
+          const dp = sanitizeWinAnsi(s.signer_dept_or_nrp).trim();
+          if (dp) lines.push({ text: dp.slice(0, 28), font: fontReg, size: 5.5 });
           lines.push({ text: sanitizeWinAnsi(formatDateTime(s.signed_at)), font: fontReg, size: 5.3 });
 
           let ty = pos.labelY - 19 + offset.y;
@@ -1537,7 +1702,7 @@
     }
 
     // =========================================================================
-    // AKSI STATUS, HAPUS MO, & AUDIT
+    // AKSI TUJUAN MO, CHECKLIST ITEM, STATUS, HAPUS, & EDIT NAMA TTD
     // =========================================================================
     async function logAudit(moId, action, detail = '') {
       try {
@@ -1551,17 +1716,80 @@
       } catch (_) {}
     }
 
+    async function saveHandoverTarget() {
+      const val = ($('detail-target-input')?.value || '').trim();
+      const { error } = await sb.from('move_orders').update({ handover_target: val || null }).eq('id', activeMo.id);
+      if (error) {
+        const hint = /handover_target/i.test(error.message)
+          ? ' (Jalankan SQL Update V4 di Supabase untuk menambah kolom handover_target)' : '';
+        showToast(error.message + hint, true);
+        return;
+      }
+      activeMo.handover_target = val || null;
+      await logAudit(activeMo.id, 'TARGET_UPDATED', val || 'Dikosongkan');
+      showToast('Tujuan MO berhasil disimpan.');
+      await loadMoveOrders(true);
+    }
+
     async function toggleLinePick(lineId, checked) {
+      const nowIso = checked ? new Date().toISOString() : null;
       const { error } = await sb.from('move_order_lines').update({
         pick_confirmed: checked,
         pick_confirmed_by: checked ? currentUser.id : null,
-        pick_confirmed_at: checked ? new Date().toISOString() : null,
+        pick_confirmed_at: nowIso,
       }).eq('id', lineId);
       if (error) { showToast(error.message, true); return; }
+
       const ln = activeLines.find((l) => l.id === lineId);
+      if (ln) {
+        ln.pick_confirmed = checked;
+        ln.pick_confirmed_at = nowIso;
+      }
+      const card = $(`line-card-${lineId}`);
+      const lbl = $(`line-status-${lineId}`);
+      if (card) card.classList.toggle('picked', checked);
+      if (lbl) {
+        lbl.style.color = checked ? '#34d399' : '#f1f5f9';
+        lbl.textContent = checked
+          ? `Sudah disiapkan (${formatDateTime(nowIso)})`
+          : 'Belum disiapkan — centang jika sudah siap';
+      }
+      updateChecklistSummaryDOM();
       await logAudit(activeMo.id, checked ? 'LINE_PICKED' : 'LINE_UNPICKED', ln ? ln.item_code : '');
-      showToast(checked ? 'Barang ditandai siap.' : 'Checklist barang dibuka.');
-      await openMoDetail(activeMo.id, true);
+      showToast(checked ? 'Item ditandai sudah disiapkan.' : 'Ceklis item dibuka.');
+      loadMoveOrders(true);
+    }
+
+    async function toggleAllLinePicks(markDone) {
+      const nowIso = markDone ? new Date().toISOString() : null;
+      const { error } = await sb.from('move_order_lines').update({
+        pick_confirmed: markDone,
+        pick_confirmed_by: markDone ? currentUser.id : null,
+        pick_confirmed_at: nowIso,
+      }).eq('move_order_id', activeMo.id);
+      if (error) { showToast(error.message, true); return; }
+
+      activeLines.forEach((ln) => {
+        ln.pick_confirmed = markDone;
+        ln.pick_confirmed_at = nowIso;
+        const card = $(`line-card-${ln.id}`);
+        const lbl = $(`line-status-${ln.id}`);
+        if (card) {
+          card.classList.toggle('picked', markDone);
+          const cb = card.querySelector('input[type="checkbox"]');
+          if (cb) cb.checked = markDone;
+        }
+        if (lbl) {
+          lbl.style.color = markDone ? '#34d399' : '#f1f5f9';
+          lbl.textContent = markDone
+            ? `Sudah disiapkan (${formatDateTime(nowIso)})`
+            : 'Belum disiapkan — centang jika sudah siap';
+        }
+      });
+      updateChecklistSummaryDOM();
+      await logAudit(activeMo.id, markDone ? 'ALL_LINES_PICKED' : 'ALL_LINES_UNPICKED', `${activeLines.length} item`);
+      showToast(markDone ? 'Semua item ditandai sudah disiapkan.' : 'Semua ceklis item di-reset.');
+      loadMoveOrders(true);
     }
 
     async function saveLineNote(lineId, note) {
@@ -1579,7 +1807,7 @@
       if (error) { showToast(error.message, true); return; }
       await logAudit(activeMo.id, 'STATUS_CHANGED', STATUS_LABEL[newStatus] || newStatus);
       showToast(`Status diperbarui: ${STATUS_LABEL[newStatus]}`);
-      await openMoDetail(activeMo.id, true);
+      await openMoDetail(activeMo.id, true, false);
     }
 
     async function toggleSpvRequired() {
@@ -1588,7 +1816,7 @@
       if (error) { showToast(error.message, true); return; }
       await logAudit(activeMo.id, 'SPV_RULE_CHANGED', next ? 'Wajib SPV' : 'SPV Opsional');
       showToast(next ? 'TTD SPV sekarang WAJIB.' : 'TTD SPV sekarang OPSIONAL.');
-      await openMoDetail(activeMo.id, true);
+      await openMoDetail(activeMo.id, true, false);
     }
 
     async function reopenMo() {
@@ -1597,7 +1825,7 @@
       if (error) { showToast(error.message, true); return; }
       await logAudit(activeMo.id, 'REOPENED', 'Dibuka kembali');
       showToast('Move Order dibuka kembali.');
-      await openMoDetail(activeMo.id, true);
+      await openMoDetail(activeMo.id, true, false);
     }
 
     async function deleteCurrentMo() {
@@ -1615,18 +1843,31 @@
       }
     }
 
+    async function saveSignerNameInline(sigId, label) {
+      const input = $(`sig-edit-name-${sigId}`);
+      if (!input) return;
+      const newName = input.value.trim();
+      const { error } = await sb.from('move_order_signatures').update({ signer_name: newName }).eq('id', sigId);
+      if (error) { showToast('Gagal menyimpan nama: ' + error.message, true); return; }
+      const s = activeSigs.find((x) => x.id === sigId);
+      if (s) s.signer_name = newName;
+      await logAudit(activeMo.id, 'SIGNER_NAME_EDITED', `${label}: ${newName || '(dikosongkan)'}`);
+      showToast(`Nama di bawah ${label} diperbarui di PDF!`);
+      await renderLivePdfPreview();
+    }
+
     async function deleteSignature(sigId, label) {
       if (!confirm(`Hapus tanda tangan pada kolom ${label}?`)) return;
       const { error } = await sb.from('move_order_signatures').delete().eq('id', sigId);
       if (error) { showToast(error.message, true); return; }
       await logAudit(activeMo.id, 'SIGNATURE_DELETED', label);
       showToast(`TTD ${label} dihapus.`);
-      await openMoDetail(activeMo.id, true);
+      await openMoDetail(activeMo.id, true, true);
       await loadMoveOrders(true);
     }
 
     // =========================================================================
-    // SIGNATURE PAD (EXPORT TRANSPARAN PNG)
+    // SIGNATURE PAD (NAMA KOSONG DEFAULT — KETIK DARI KEYBOARD)
     // =========================================================================
     function openSigModal(slotKey) {
       const existing = activeSigs.find((s) => s.slot === slotKey) || null;
@@ -1636,14 +1877,11 @@
       $('sig-modal-title').textContent = `Tanda Tangan: ${meta.label}`;
       $('sig-modal-err').classList.add('hidden');
 
-      if (slotKey === 'received_by') {
-        $('sig-name-label').textContent = 'Nama Penerima (User / Requester)';
-        $('sig-signer-name').value = existing?.signer_name || '';
-      } else {
-        $('sig-name-label').textContent = 'Nama Penandatangan';
-        $('sig-signer-name').value = existing?.signer_name || currentProfile.full_name;
-      }
-      $('sig-signer-dept').value = existing?.signer_dept_or_nrp || (slotKey !== 'received_by' ? (currentProfile.nrp || '') : '');
+      $('sig-name-label').textContent = `Nama di Bawah ${meta.label} (Ketik lewat Keyboard)`;
+      // Selalu kosong saat TTD baru — tidak pernah memakai nama akun login
+      $('sig-signer-name').value = existing ? (existing.signer_name || '') : '';
+      $('sig-signer-dept').value = existing ? (existing.signer_dept_or_nrp || '') : '';
+
       $('sig-modal').classList.remove('hidden');
       requestAnimationFrame(initSigCanvas);
     }
@@ -1705,12 +1943,11 @@
     }
 
     async function submitSignature() {
-      const name = $('sig-signer-name').value.trim();
+      const typedName = $('sig-signer-name').value.trim();
       const dept = $('sig-signer-dept').value.trim();
       const errBox = $('sig-modal-err');
       errBox.classList.add('hidden');
 
-      if (!name) { errBox.textContent = 'Nama terang penandatangan wajib diisi.'; errBox.classList.remove('hidden'); return; }
       if (!sigHasStroke) { errBox.textContent = 'Silakan goreskan tanda tangan terlebih dahulu.'; errBox.classList.remove('hidden'); return; }
 
       const rawDataUrl = $('sig-canvas').toDataURL('image/png');
@@ -1724,7 +1961,7 @@
           slot: sigTargetSlot,
           signed_by_user_id: currentUser.id,
           signer_role_snapshot: currentProfile.role,
-          signer_name: name,
+          signer_name: typedName, // murni hasil ketikan keyboard (boleh kosong)
           signer_dept_or_nrp: dept || null,
           signature_data_url: dataUrl,
           device_info: navigator.userAgent.slice(0, 140),
@@ -1734,10 +1971,10 @@
           : await sb.from('move_order_signatures').insert(payload);
         if (error) throw error;
 
-        await logAudit(activeMo.id, 'SIGNED', `${sigTargetSlot} oleh ${name}`);
+        await logAudit(activeMo.id, 'SIGNED', `${sigTargetSlot}${typedName ? ` (${typedName})` : ' (tanpa nama)'}`);
         closeSigModal();
         showToast('Tanda tangan berhasil dicap ke PDF!');
-        await openMoDetail(activeMo.id, true);
+        await openMoDetail(activeMo.id, true, true);
         await loadMoveOrders(true);
       } catch (err) {
         errBox.textContent = err.message;
@@ -1748,15 +1985,65 @@
     }
 
     // =========================================================================
-    // UPLOAD & PARSER PDF ORACLE (KHUSUS PDF)
+    // MULTI-PDF UPLOAD & PARSER ORACLE
     // =========================================================================
-    $('pdf-file-input').addEventListener('change', (e) => {
-      selectedPdfFile = e.target.files?.[0] || null;
-      $('pdf-file-info').textContent = selectedPdfFile
-        ? `File dipilih: ${selectedPdfFile.name} (${Math.round(selectedPdfFile.size / 1024)} KB)` : '';
+    function addSelectedFiles(fileList) {
+      let added = 0;
+      for (const f of Array.from(fileList || [])) {
+        const isPdf = f.name.toLowerCase().endsWith('.pdf') || f.type === 'application/pdf';
+        if (!isPdf) continue;
+        const exists = selectedPdfFiles.some(
+          (x) => x.name === f.name && x.size === f.size && x.lastModified === f.lastModified
+        );
+        if (!exists) { selectedPdfFiles.push(f); added++; }
+      }
+      renderSelectedFiles();
+      if (added > 0) $('parse-err').classList.add('hidden');
+    }
+
+    function removeSelectedFile(idx) {
+      selectedPdfFiles.splice(idx, 1);
+      renderSelectedFiles();
+    }
+
+    function clearSelectedFiles() {
+      selectedPdfFiles = [];
+      parsedDrafts = [];
+      $('pdf-file-input').value = '';
+      renderSelectedFiles();
+      $('batch-bar').classList.add('hidden');
+      $('preview-container').innerHTML = '';
       $('parse-err').classList.add('hidden');
-      $('manual-fallback-box').classList.add('hidden');
+    }
+
+    function renderSelectedFiles() {
+      const box = $('selected-files-list');
+      const clr = $('clear-files-btn');
+      if (!selectedPdfFiles.length) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        clr.classList.add('hidden');
+        return;
+      }
+      clr.classList.remove('hidden');
+      box.classList.remove('hidden');
+      box.innerHTML = `<div style="font-size:12px;color:#60a5fa;font-weight:700;margin-bottom:2px;">${selectedPdfFiles.length} file PDF siap dibaca:</div>` +
+        selectedPdfFiles.map((f, i) => `
+          <div class="file-chip">
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${i + 1}. <strong>${escapeHtml(f.name)}</strong> <span style="color:var(--muted);">(${Math.round(f.size / 1024)} KB)</span></span>
+            <button type="button" class="btn btn-sm btn-danger" style="min-height:26px;padding:2px 8px;font-size:12px;" onclick="removeSelectedFile(${i})">×</button>
+          </div>`).join('');
+    }
+
+    $('pdf-file-input').addEventListener('change', (e) => {
+      addSelectedFiles(e.target.files);
+      e.target.value = '';
     });
+
+    const dz = $('pdf-dropzone');
+    ['dragenter', 'dragover'].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add('dragover'); }));
+    ['dragleave', 'drop'].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove('dragover'); }));
+    dz.addEventListener('drop', (e) => { addSelectedFiles(e.dataTransfer?.files); });
 
     const pad2 = (n) => String(n).padStart(2, '0');
     const fullYear = (yy) => (yy.length === 4 ? yy : Number(yy) >= 50 ? `19${yy}` : `20${yy}`);
@@ -1970,75 +2257,182 @@
       return Array.from(orderMap.values());
     }
 
-    async function handleParse() {
+    async function handleParseAll() {
       const errBox = $('parse-err');
+      const prog = $('parse-progress');
       errBox.classList.add('hidden');
-      $('manual-fallback-box').classList.add('hidden');
+      $('batch-bar').classList.add('hidden');
       $('preview-container').innerHTML = '';
       parsedDrafts = [];
 
+      if (!selectedPdfFiles.length) {
+        errBox.textContent = 'Pilih minimal 1 file PDF Move Order terlebih dahulu.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
       const btn = $('parse-btn');
       btn.disabled = true; btn.textContent = 'Membaca PDF...';
+      prog.classList.remove('hidden');
 
       try {
-        if (!selectedPdfFile) throw new Error('Pilih file PDF Move Order terlebih dahulu.');
-        if (!selectedPdfFile.name.toLowerCase().endsWith('.pdf') && selectedPdfFile.type !== 'application/pdf') {
-          throw new Error('File wajib berformat .pdf.');
+        for (let fi = 0; fi < selectedPdfFiles.length; fi++) {
+          const file = selectedPdfFiles[fi];
+          prog.textContent = `Membaca file ${fi + 1} dari ${selectedPdfFiles.length}: ${file.name}...`;
+
+          try {
+            const buf = await file.arrayBuffer();
+            const fileHash = await sha256Hex(buf);
+            const rawText = await extractGridTextFromPdf(buf);
+            const mos = rawText.trim() ? parseMoveOrderPickSlips(rawText) : [];
+
+            if (!mos.length) {
+              const { data: dup } = await sb.from('move_orders').select('move_ord_no, revision_no').eq('source_hash', fileHash).maybeSingle();
+              const baseNo = file.name.replace(/\.pdf$/i, '').replace(/[^A-Za-z0-9_-]/g, '');
+              parsedDrafts.push({
+                file, fileName: file.name, hashForRow: fileHash, rawText: rawText || '[PDF]',
+                move_ord_no: baseNo,
+                move_ord_date: new Date().toISOString().slice(0, 10),
+                project_no: null, wrk_center: null, ord_type: null, trans_type: null,
+                header_description: null, created_by_oracle: null,
+                handover_target: '', lines: [],
+                manualHeader: true,
+                publishState: dup ? 'duplicate' : 'ready',
+                publishError: dup ? `File sudah pernah di-upload sebagai MO ${dup.move_ord_no} (Rev ${dup.revision_no})` : '',
+              });
+              continue;
+            }
+
+            for (const mo of mos) {
+              const hashForRow = mos.length > 1
+                ? await sha256Hex(`${fileHash}:${mo.move_ord_no}`)
+                : fileHash;
+              const { data: dup } = await sb.from('move_orders').select('move_ord_no, revision_no').eq('source_hash', hashForRow).maybeSingle();
+              parsedDrafts.push({
+                file, fileName: file.name, hashForRow, rawText,
+                ...mo,
+                handover_target: '',
+                manualHeader: false,
+                publishState: dup ? 'duplicate' : 'ready',
+                publishError: dup ? `Sudah pernah di-upload sebagai MO ${dup.move_ord_no} (Rev ${dup.revision_no})` : '',
+              });
+            }
+          } catch (fileErr) {
+            parsedDrafts.push({
+              file, fileName: file.name, hashForRow: '', rawText: '',
+              move_ord_no: file.name.replace(/\.pdf$/i, ''),
+              move_ord_date: null, project_no: null, wrk_center: null, ord_type: null, trans_type: null,
+              header_description: null, created_by_oracle: null,
+              handover_target: '', lines: [],
+              manualHeader: true,
+              publishState: 'error',
+              publishError: `Gagal membaca file: ${fileErr.message}`,
+            });
+          }
         }
 
-        const buf = await selectedPdfFile.arrayBuffer();
-        parsedHash = await sha256Hex(buf);
-
-        const { data: dup } = await sb.from('move_orders').select('move_ord_no, revision_no').eq('source_hash', parsedHash).maybeSingle();
-        if (dup) throw new Error(`File PDF ini sudah pernah di-upload sebagai MO ${dup.move_ord_no} (Rev ${dup.revision_no}).`);
-
-        parsedRawText = await extractGridTextFromPdf(buf);
-        parsedDrafts = parsedRawText.trim() ? parseMoveOrderPickSlips(parsedRawText) : [];
-
-        if (!parsedDrafts.length) {
-          $('manual-fallback-box').classList.remove('hidden');
-          throw new Error('Teks tabel Oracle tidak terdeteksi otomatis. Klik tombol kuning di bawah jika ingin tetap meng-upload PDF ini dengan mengisi header secara manual.');
-        }
-
-        renderParsePreview();
-      } catch (err) {
-        errBox.textContent = err.message;
-        errBox.classList.remove('hidden');
+        prog.classList.add('hidden');
+        renderBatchPreview();
       } finally {
-        btn.disabled = false; btn.textContent = 'Baca PDF & Preview';
+        btn.disabled = false; btn.textContent = 'Baca Semua PDF & Preview';
       }
     }
 
-    function addManualDraftForPdf() {
-      const baseNo = (selectedPdfFile?.name || 'MO').replace(/\.pdf$/i, '').replace(/[^A-Za-z0-9_-]/g, '');
-      parsedRawText = parsedRawText || '[PDF uploaded with manual header]';
-      parsedDrafts = [{
-        move_ord_no: baseNo,
-        move_ord_date: new Date().toISOString().slice(0, 10),
-        project_no: null, wrk_center: null, ord_type: null, trans_type: null,
-        header_description: null, created_by_oracle: null, lines: [],
-      }];
-      $('parse-err').classList.add('hidden');
-      $('manual-fallback-box').classList.add('hidden');
-      renderParsePreview();
+    function applyBulkTarget() {
+      const val = ($('bulk-target-input')?.value || '').trim();
+      if (!val) { showToast('Isi teks tujuan default dulu.', true); return; }
+      let count = 0;
+      parsedDrafts.forEach((d, i) => {
+        if (d.publishState === 'ready' && !d.handover_target) {
+          d.handover_target = val;
+          const el = $(`draft-target-${i}`);
+          if (el) el.value = val;
+          count++;
+        }
+      });
+      showToast(count > 0 ? `Tujuan diterapkan ke ${count} MO kosong.` : 'Tidak ada MO kosong yang tersisa.');
     }
 
-    function renderParsePreview() {
-      $('preview-container').innerHTML = parsedDrafts.map((mo, mi) => `
-        <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-            <h3 style="margin:0;font-size:15.5px;">Preview #${mi + 1}: MO ${escapeHtml(mo.move_ord_no)} (${mo.lines.length} baris)</h3>
-            <span class="badge st-ready_for_handover">Siap Publish</span>
+    function removeDraft(idx) {
+      parsedDrafts.splice(idx, 1);
+      renderBatchPreview();
+    }
+
+    function renderBatchPreview() {
+      const bar = $('batch-bar');
+      const box = $('preview-container');
+      if (!parsedDrafts.length) {
+        bar.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+
+      const readyCount = parsedDrafts.filter((d) => d.publishState === 'ready').length;
+      const doneCount = parsedDrafts.filter((d) => d.publishState === 'done').length;
+      const dupCount = parsedDrafts.filter((d) => d.publishState === 'duplicate').length;
+
+      bar.classList.remove('hidden');
+      bar.innerHTML = `
+        <div style="flex:1;min-width:240px;">
+          <div style="font-weight:800;font-size:15px;margin-bottom:4px;">
+            Ringkasan Batch: ${parsedDrafts.length} MO (${readyCount} siap, ${doneCount} tersimpan${dupCount ? `, ${dupCount} duplikat` : ''})
           </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <input id="bulk-target-input" type="text" placeholder="Tujuan sama untuk banyak MO? (cth: Pak Budi / Assy)" style="flex:1;min-width:210px;min-height:36px;padding:6px 10px;" />
+            <button type="button" class="btn btn-sm" onclick="applyBulkTarget()">Isi ke MO yang Kosong</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          ${doneCount > 0 ? `<button type="button" class="btn btn-primary" onclick="switchTab('queue');loadMoveOrders();">Lihat Antrean MO</button>` : ''}
+          <button type="button" class="btn btn-emerald" id="publish-all-btn" ${readyCount === 0 ? 'disabled' : ''} onclick="publishAllDrafts()">
+            Publish Semua MO Valid (${readyCount})
+          </button>
+        </div>
+      `;
+
+      box.innerHTML = parsedDrafts.map((mo, mi) => {
+        const badgeMap = {
+          ready: '<span class="badge st-ready_for_handover">Siap Publish</span>',
+          saving: '<span class="badge st-preparing">Menyimpan...</span>',
+          done: '<span class="badge st-completed">Tersimpan</span>',
+          duplicate: '<span class="badge st-cancelled">Duplikat</span>',
+          error: '<span class="badge st-cancelled">Gagal</span>',
+        };
+        const isDisabled = mo.publishState === 'done' || mo.publishState === 'saving';
+
+        return `
+        <div class="card" id="draft-card-${mi}">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+            <div>
+              <h3 style="margin:0;font-size:15.5px;">#${mi + 1}: MO ${escapeHtml(mo.move_ord_no)} (${mo.lines.length} baris item)</h3>
+              <div style="font-size:12px;color:var(--muted);">File: ${escapeHtml(mo.fileName)}</div>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              ${badgeMap[mo.publishState] || ''}
+              ${mo.publishState !== 'done' && mo.publishState !== 'saving' ? `<button type="button" class="btn btn-sm btn-danger" onclick="removeDraft(${mi})">Hapus</button>` : ''}
+            </div>
+          </div>
+
+          ${mo.manualHeader ? `<div class="alert alert-warn" style="margin-bottom:10px;">Teks tabel Oracle tidak terbaca otomatis di file ini — silakan isi manual Nomor MO dan Tujuan di bawah, file PDF tetap akan ter-upload.</div>` : ''}
+          ${mo.publishError ? `<div class="alert alert-err" style="margin-bottom:10px;">${escapeHtml(mo.publishError)}</div>` : ''}
+
+          <div class="field" style="margin-bottom:12px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.35);border-radius:9px;padding:10px;">
+            <label style="color:#fbbf24;">Tujuan MO ${escapeHtml(mo.move_ord_no)} — Untuk Siapa / Dept / Area</label>
+            <input id="draft-target-${mi}" type="text" ${isDisabled ? 'disabled' : ''}
+              placeholder="cth: Pak Budi / Tim Piping / Workshop Assy"
+              value="${escapeHtml(mo.handover_target || '')}"
+              oninput="parsedDrafts[${mi}].handover_target=this.value.trim()" />
+          </div>
+
           <div class="meta-grid" style="margin-bottom:12px;">
-            <div class="field" style="margin:0;"><label>Move Ord No</label><input type="text" value="${escapeHtml(mo.move_ord_no)}" onchange="parsedDrafts[${mi}].move_ord_no=this.value.trim()" /></div>
-            <div class="field" style="margin:0;"><label>Tanggal MO</label><input type="date" value="${escapeHtml(mo.move_ord_date || '')}" onchange="parsedDrafts[${mi}].move_ord_date=this.value||null" /></div>
-            <div class="field" style="margin:0;"><label>Project No</label><input type="text" value="${escapeHtml(mo.project_no || '')}" onchange="parsedDrafts[${mi}].project_no=this.value.trim()||null" /></div>
-            <div class="field" style="margin:0;"><label>Order Type</label><input type="text" value="${escapeHtml(mo.ord_type || '')}" onchange="parsedDrafts[${mi}].ord_type=this.value.trim()||null" /></div>
-            <div class="field" style="margin:0;"><label>Trans Type</label><input type="text" value="${escapeHtml(mo.trans_type || '')}" onchange="parsedDrafts[${mi}].trans_type=this.value.trim()||null" /></div>
-            <div class="field" style="margin:0;"><label>Created By (Oracle)</label><input type="text" value="${escapeHtml(mo.created_by_oracle || '')}" onchange="parsedDrafts[${mi}].created_by_oracle=this.value.trim()||null" /></div>
+            <div class="field" style="margin:0;"><label>Move Ord No</label><input type="text" ${isDisabled ? 'disabled' : ''} value="${escapeHtml(mo.move_ord_no)}" onchange="parsedDrafts[${mi}].move_ord_no=this.value.trim()" /></div>
+            <div class="field" style="margin:0;"><label>Tanggal MO</label><input type="date" ${isDisabled ? 'disabled' : ''} value="${escapeHtml(mo.move_ord_date || '')}" onchange="parsedDrafts[${mi}].move_ord_date=this.value||null" /></div>
+            <div class="field" style="margin:0;"><label>Project No</label><input type="text" ${isDisabled ? 'disabled' : ''} value="${escapeHtml(mo.project_no || '')}" onchange="parsedDrafts[${mi}].project_no=this.value.trim()||null" /></div>
+            <div class="field" style="margin:0;"><label>Order Type</label><input type="text" ${isDisabled ? 'disabled' : ''} value="${escapeHtml(mo.ord_type || '')}" onchange="parsedDrafts[${mi}].ord_type=this.value.trim()||null" /></div>
+            <div class="field" style="margin:0;"><label>Trans Type</label><input type="text" ${isDisabled ? 'disabled' : ''} value="${escapeHtml(mo.trans_type || '')}" onchange="parsedDrafts[${mi}].trans_type=this.value.trim()||null" /></div>
+            <div class="field" style="margin:0;"><label>Created By (Oracle)</label><input type="text" ${isDisabled ? 'disabled' : ''} value="${escapeHtml(mo.created_by_oracle || '')}" onchange="parsedDrafts[${mi}].created_by_oracle=this.value.trim()||null" /></div>
           </div>
-          <div class="field"><label>Description Header</label><input type="text" value="${escapeHtml(mo.header_description || '')}" onchange="parsedDrafts[${mi}].header_description=this.value.trim()||null" /></div>
+
           ${mo.lines.length ? `
           <div class="table-wrap">
             <table class="data-table">
@@ -2047,36 +2441,41 @@
                 ${mo.lines.map((ln, li) => `
                   <tr>
                     <td>${ln.sr_no}</td>
-                    <td><input type="text" style="min-width:95px;padding:4px 6px;min-height:30px;" value="${escapeHtml(ln.job_no || '')}" onchange="parsedDrafts[${mi}].lines[${li}].job_no=this.value.trim()||null" /></td>
-                    <td><input type="text" style="min-width:110px;padding:4px 6px;min-height:30px;font-family:var(--mono);" value="${escapeHtml(ln.item_code)}" onchange="parsedDrafts[${mi}].lines[${li}].item_code=this.value.trim()" /></td>
-                    <td><input type="text" style="min-width:210px;padding:4px 6px;min-height:30px;" value="${escapeHtml(ln.item_desc)}" onchange="parsedDrafts[${mi}].lines[${li}].item_desc=this.value.trim()" />
+                    <td><input type="text" ${isDisabled ? 'disabled' : ''} style="min-width:90px;padding:4px 6px;min-height:30px;" value="${escapeHtml(ln.job_no || '')}" onchange="parsedDrafts[${mi}].lines[${li}].job_no=this.value.trim()||null" /></td>
+                    <td><input type="text" ${isDisabled ? 'disabled' : ''} style="min-width:105px;padding:4px 6px;min-height:30px;font-family:var(--mono);" value="${escapeHtml(ln.item_code)}" onchange="parsedDrafts[${mi}].lines[${li}].item_code=this.value.trim()" /></td>
+                    <td><input type="text" ${isDisabled ? 'disabled' : ''} style="min-width:200px;padding:4px 6px;min-height:30px;" value="${escapeHtml(ln.item_desc)}" onchange="parsedDrafts[${mi}].lines[${li}].item_desc=this.value.trim()" />
                       ${ln.parse_warning ? `<div style="color:#fbbf24;font-size:11px;">⚠ ${escapeHtml(ln.parse_warning)}</div>` : ''}
                     </td>
                     <td>${formatDate(ln.trans_date)}</td>
-                    <td><input type="text" style="min-width:95px;padding:4px 6px;min-height:30px;font-family:var(--mono);" value="${escapeHtml(ln.locator || '')}" onchange="parsedDrafts[${mi}].lines[${li}].locator=this.value.trim()||null" /></td>
+                    <td><input type="text" ${isDisabled ? 'disabled' : ''} style="min-width:90px;padding:4px 6px;min-height:30px;font-family:var(--mono);" value="${escapeHtml(ln.locator || '')}" onchange="parsedDrafts[${mi}].lines[${li}].locator=this.value.trim()||null" /></td>
                     <td>${escapeHtml(ln.uom || '')}</td>
-                    <td><input type="number" step="any" style="width:65px;padding:4px 6px;min-height:30px;" value="${ln.req_qty}" onchange="parsedDrafts[${mi}].lines[${li}].req_qty=Number(this.value)" /></td>
-                    <td><input type="number" step="any" style="width:65px;padding:4px 6px;min-height:30px;" value="${ln.issued_qty}" onchange="parsedDrafts[${mi}].lines[${li}].issued_qty=Number(this.value)" /></td>
-                    <td><input type="number" step="any" style="width:65px;padding:4px 6px;min-height:30px;" value="${ln.open_qty}" onchange="parsedDrafts[${mi}].lines[${li}].open_qty=Number(this.value)" /></td>
+                    <td><input type="number" step="any" ${isDisabled ? 'disabled' : ''} style="width:60px;padding:4px 6px;min-height:30px;" value="${ln.req_qty}" onchange="parsedDrafts[${mi}].lines[${li}].req_qty=Number(this.value)" /></td>
+                    <td><input type="number" step="any" ${isDisabled ? 'disabled' : ''} style="width:60px;padding:4px 6px;min-height:30px;" value="${ln.issued_qty}" onchange="parsedDrafts[${mi}].lines[${li}].issued_qty=Number(this.value)" /></td>
+                    <td><input type="number" step="any" ${isDisabled ? 'disabled' : ''} style="width:60px;padding:4px 6px;min-height:30px;" value="${ln.open_qty}" onchange="parsedDrafts[${mi}].lines[${li}].open_qty=Number(this.value)" /></td>
                   </tr>`).join('')}
               </tbody>
             </table>
           </div>` : ''}
-          <div style="display:flex;justify-content:flex-end;margin-top:12px;">
-            <button class="btn btn-emerald" id="publish-btn-${mi}" onclick="publishMo(${mi})">Publish ke Antrean Storekeeper</button>
+
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+            ${mo.publishState === 'done' && mo.publishedMoId
+              ? `<button class="btn btn-primary btn-sm" onclick="openMoDetail('${mo.publishedMoId}')">Buka MO ${escapeHtml(mo.move_ord_no)}</button>`
+              : `<button class="btn btn-emerald btn-sm" ${mo.publishState === 'duplicate' || mo.publishState === 'saving' ? 'disabled' : ''} onclick="publishMo(${mi}, false)">Publish MO Ini</button>`}
           </div>
-        </div>`).join('');
+        </div>`;
+      }).join('');
     }
 
-    async function publishMo(idx) {
+    async function publishMo(idx, isBatch = false) {
       const mo = parsedDrafts[idx];
-      if (!mo || !mo.move_ord_no || !selectedPdfFile) {
+      if (!mo || !mo.move_ord_no || !mo.file) {
         showToast('Nomor MO dan file PDF wajib ada.', true);
-        return;
+        return false;
       }
 
-      const btn = $(`publish-btn-${idx}`);
-      btn.disabled = true; btn.textContent = 'Menyimpan...';
+      mo.publishState = 'saving';
+      mo.publishError = '';
+      if (!isBatch) renderBatchPreview();
 
       try {
         const { data: existing } = await sb
@@ -2089,20 +2488,18 @@
         let rev = 1;
         if (existing && existing.length) {
           rev = existing[0].revision_no + 1;
-          const ok = confirm(`Move Order ${mo.move_ord_no} sudah ada (Rev ${existing[0].revision_no}). Simpan sebagai Revisi ${rev}?`);
-          if (!ok) { btn.disabled = false; btn.textContent = 'Publish ke Antrean Storekeeper'; return; }
+          if (!isBatch) {
+            const ok = confirm(`MO ${mo.move_ord_no} sudah ada (Rev ${existing[0].revision_no}). Simpan sebagai Revisi ${rev}?`);
+            if (!ok) { mo.publishState = 'ready'; renderBatchPreview(); return false; }
+          }
         }
 
         const safeNo = mo.move_ord_no.replace(/[^A-Za-z0-9_-]/g, '');
         const pdfPath = `${new Date().getFullYear()}/${safeNo}_rev${rev}_${Date.now()}_${idx}.pdf`;
-        const { error: upErr } = await sb.storage.from('mo-pdfs').upload(pdfPath, selectedPdfFile, {
+        const { error: upErr } = await sb.storage.from('mo-pdfs').upload(pdfPath, mo.file, {
           contentType: 'application/pdf', upsert: false,
         });
         if (upErr) throw upErr;
-
-        const hashForRow = parsedDrafts.length > 1
-          ? await sha256Hex(`${parsedHash}:${mo.move_ord_no}`)
-          : parsedHash;
 
         const { data: insertedMo, error: moErr } = await sb
           .from('move_orders')
@@ -2116,10 +2513,11 @@
             trans_type: mo.trans_type,
             header_description: mo.header_description,
             created_by_oracle: mo.created_by_oracle,
+            handover_target: mo.handover_target || null,
             source_type: 'pdf',
             source_file_path: pdfPath,
-            source_raw_text: parsedRawText || '[PDF]',
-            source_hash: hashForRow,
+            source_raw_text: mo.rawText || '[PDF]',
+            source_hash: mo.hashForRow || await sha256Hex(`${mo.fileName}:${Date.now()}:${idx}`),
             requires_spv_sign: $('req-spv-checkbox').checked,
             uploaded_by: currentUser.id,
           })
@@ -2147,24 +2545,59 @@
           if (lnErr) throw lnErr;
         }
 
-        await logAudit(insertedMo.id, 'UPLOADED', `Rev ${rev}, ${mo.lines.length} item (PDF)`);
-        showToast(`MO ${mo.move_ord_no} berhasil masuk antrean!`);
+        await logAudit(insertedMo.id, 'UPLOADED', `Rev ${rev}, ${mo.lines.length} item${mo.handover_target ? ` | Untuk: ${mo.handover_target}` : ''}`);
+        mo.publishState = 'done';
+        mo.publishedMoId = insertedMo.id;
 
-        $('pdf-file-input').value = '';
-        $('pdf-file-info').textContent = '';
-        selectedPdfFile = null;
-        $('preview-container').innerHTML = '';
-
-        await loadMoveOrders(true);
-        await openMoDetail(insertedMo.id);
+        if (!isBatch) {
+          showToast(`MO ${mo.move_ord_no} berhasil masuk antrean!`);
+          await loadMoveOrders(true);
+          renderBatchPreview();
+          await openMoDetail(insertedMo.id);
+        }
+        return true;
       } catch (err) {
-        showToast('Gagal menyimpan MO: ' + err.message, true);
-        btn.disabled = false; btn.textContent = 'Publish ke Antrean Storekeeper';
+        const hint = /handover_target/i.test(err.message)
+          ? ' — jalankan SQL Update V4 di Supabase terlebih dahulu.' : '';
+        mo.publishState = 'error';
+        mo.publishError = err.message + hint;
+        if (!isBatch) {
+          showToast('Gagal menyimpan MO: ' + mo.publishError, true);
+          renderBatchPreview();
+        }
+        return false;
+      }
+    }
+
+    async function publishAllDrafts() {
+      const btn = $('publish-all-btn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Menyimpan batch...'; }
+
+      let okCount = 0;
+      let failCount = 0;
+      for (let i = 0; i < parsedDrafts.length; i++) {
+        if (parsedDrafts[i].publishState !== 'ready') continue;
+        const ok = await publishMo(i, true);
+        if (ok) okCount++; else failCount++;
+        renderBatchPreview();
+      }
+
+      await loadMoveOrders(true);
+      showToast(
+        failCount > 0
+          ? `${okCount} MO berhasil masuk antrean, ${failCount} gagal.`
+          : `Semua ${okCount} MO berhasil masuk antrean!`,
+        failCount > 0
+      );
+
+      if (okCount > 0 && failCount === 0) {
+        selectedPdfFiles = [];
+        renderSelectedFiles();
       }
     }
 
     // =========================================================================
-    // MANAJEMEN USER (ADMIN & SPV FULL AKSES SEMUA ROLE)
+    // MANAJEMEN USER
     // =========================================================================
     function buildRoleOptions(selected) {
       return ['storekeeper', 'admin', 'spv']
@@ -2249,7 +2682,7 @@
         full_name: $(`u-name-${uid}`).value.trim(),
         nrp: $(`u-nrp-${uid}`).value.trim() || null,
         role: $(`u-role-${uid}`).value,
-        approval_status: $(`u-appr-${u.id ? u.id : uid}`).value,
+        approval_status: $(`u-appr-${uid}`).value,
         is_active: $(`u-active-${uid}`).value === 'true',
       };
       const { error } = await sb.from('profiles').update(payload).eq('id', uid);
