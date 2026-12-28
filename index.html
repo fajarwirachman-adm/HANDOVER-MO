@@ -6,7 +6,7 @@
   <title>Move Order Handover Digital</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/pdf-lib.min.js"></script>
   <style>
     :root {
       --bg: #0b1120;
@@ -1655,49 +1655,8 @@
       return { pageIndex: pdf.numPages - 1, found: {}, foundY: null, createdByY: null };
     }
 
-    let pdfLibPromise = null;
-    async function ensurePdfLibLoaded() {
-      if (window.PDFLib && window.PDFLib.PDFDocument) return true;
-      if (pdfLibPromise) return pdfLibPromise;
-
-      const urls = [
-        'https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js',
-        'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js',
-        'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js',
-      ];
-
-      pdfLibPromise = (async () => {
-        for (const src of urls) {
-          try {
-            await new Promise((resolve, reject) => {
-              const s = document.createElement('script');
-              s.src = src;
-              s.async = true;
-              const t = setTimeout(() => { s.remove(); reject(new Error('timeout')); }, 6000);
-              s.onload = () => { clearTimeout(t); resolve(); };
-              s.onerror = () => { clearTimeout(t); s.remove(); reject(new Error('load error')); };
-              document.head.appendChild(s);
-            });
-            if (window.PDFLib && window.PDFLib.PDFDocument) return true;
-          } catch (_) {}
-        }
-        return false;
-      })();
-
-      const ok = await pdfLibPromise;
-      if (!ok) pdfLibPromise = null;
-      return ok;
-    }
-
     async function buildStampedPdfBytes(originalBytes, sigs, offset) {
-      if (!sigs || sigs.length === 0) {
-        return { bytes: originalBytes.slice(0), matchedCount: 0, rawOnly: true };
-      }
-      const loaded = await ensurePdfLibLoaded();
-      if (!loaded) {
-        throw new Error('Library PDFLib gagal dimuat dari semua CDN (cdnjs / unpkg / jsdelivr). Cek koneksi atau ekstensi pemblokir browser.');
-      }
-      const pdfDoc = await window.PDFLib.PDFDocument.load(originalBytes.slice(0));
+      const pdfDoc = await PDFLib.PDFDocument.load(originalBytes.slice(0));
       const { pageIndex, found, foundY, createdByY } = await detectSignatureCoordsInPdf(originalBytes);
       const page = pdfDoc.getPage(pageIndex);
       const { width, height } = page.getSize();
@@ -1798,7 +1757,7 @@
         if (token !== pdfRenderToken) return;
 
         const offset = getSavedOffset();
-        const { bytes: stampedBytes, matchedCount, rawOnly } = await buildStampedPdfBytes(cachedPdfBytes, activeSigs, offset);
+        const { bytes: stampedBytes, matchedCount } = await buildStampedPdfBytes(cachedPdfBytes, activeSigs, offset);
         if (token !== pdfRenderToken) return;
 
         stampedPdfBlob = new Blob([stampedBytes], { type: 'application/pdf' });
@@ -1828,16 +1787,10 @@
         }
 
         if (statusBadge) {
-          if (rawOnly) {
-            statusBadge.textContent = 'PDF Asli Siap · 0 TTD';
-            statusBadge.className = 'badge st-completed';
-          } else {
-            statusBadge.textContent = matchedCount > 0
-              ? `Posisi Auto (${matchedCount}/4 label) · ${activeSigs.length} TTD`
-              : `Posisi Estimasi · ${activeSigs.length} TTD`;
-            statusBadge.className = matchedCount > 0 ? 'badge st-completed' : 'badge st-ready_for_handover';
-          }
-        }
+          statusBadge.textContent = matchedCount > 0
+            ? `Posisi Auto (${matchedCount}/4 label) · ${activeSigs.length} TTD`
+            : `Posisi Estimasi · ${activeSigs.length} TTD`;
+          statusBadge.className = matchedCount > 0 ? 'badge st-completed' : 'badge st-ready_for_handover';
         }
       } catch (err) {
         if (token !== pdfRenderToken) return;
