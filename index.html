@@ -1583,8 +1583,8 @@
           <div class="card">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
               <div>
-                <h3 style="margin:0;font-size:15px;">Pratinjau Printout PDF Asli (+ Ceklis Item &amp; TTD)</h3>
-                <div style="font-size:12px;color:var(--muted);">Tanda tangan &amp; ceklis item ([V] / [ ]) dicap langsung ke PDF asli Oracle.</div>
+                <h3 style="margin:0;font-size:15px;">Pratinjau Printout PDF Asli (+ Ceklis di Samping Open Qty &amp; TTD)</h3>
+                <div style="font-size:12px;color:var(--muted);">Ceklis [V] / [ ] dicetak di samping kolom Open Qty pada PDF asli Oracle.</div>
               </div>
               <span id="pdf-stamp-status" class="badge st-preparing">Memuat PDF...</span>
             </div>
@@ -1858,16 +1858,16 @@
       return { pageIndex: pdf.numPages - 1, found: {}, foundY: null, createdByY: null };
     }
 
-    async function stampItemCheckmarksOnPdf(pdfDoc, originalBytes, lines, fontBold) {
+    // Ceklis dicetak di samping kanan kolom Open Qty pada tiap baris item PDF
+    async function stampItemCheckmarksOnPdf(pdfDoc, originalBytes, lines, fontBold, offsetX = 0) {
       if (!Array.isArray(lines) || lines.length === 0) return 0;
 
-      const pickedCodes = new Set(
-        lines.filter((l) => l.pick_confirmed).map((l) => String(l.item_code || '').trim()).filter(Boolean)
-      );
-      const allCodes = new Set(
-        lines.map((l) => String(l.item_code || '').trim()).filter(Boolean)
-      );
-      if (allCodes.size === 0) return 0;
+      const lineByCode = new Map();
+      lines.forEach((l) => {
+        const code = String(l.item_code || '').trim();
+        if (code && !lineByCode.has(code)) lineByCode.set(code, l);
+      });
+      if (lineByCode.size === 0) return 0;
 
       const pdfJsDoc = await pdfjsLib.getDocument({ data: originalBytes.slice(0) }).promise;
       const pages = pdfDoc.getPages();
@@ -1880,26 +1880,61 @@
         if (!targetPage) continue;
 
         const { width, height } = targetPage.getSize();
-        const seenRows = new Set();
+        const items = content.items.filter((it) => it.str && it.str.trim().length > 0);
 
-        for (const it of content.items) {
-          const txt = String(it.str || '').trim();
-          if (!txt || !allCodes.has(txt)) continue;
+        // Cari posisi X kolom Open Qty dari header tabel ("Open")
+        let openHeaderX = null;
+        for (const it of items) {
+          if (/^open$/i.test(it.str.trim()) && it.transform[5] > 180) {
+            openHeaderX = (it.transform[4] || 0) + (it.width || 0);
+            break;
+          }
+        }
+
+        const rows = [];
+        for (const it of items) {
           const x = it.transform[4];
           const y = it.transform[5];
           if (y < 140 || y > height - 110) continue;
+          let row = rows.find((r) => Math.abs(r.y - y) <= 3);
+          if (!row) { row = { y, items: [] }; rows.push(row); }
+          row.items.push(it);
+        }
 
-          const rowKey = `${p}:${Math.round(y / 3)}:${txt}`;
-          if (seenRows.has(rowKey)) continue;
-          seenRows.add(rowKey);
+        for (const row of rows) {
+          row.items.sort((a, b) => a.transform[4] - b.transform[4]);
+          let matchedLine = null;
+          for (const it of row.items) {
+            const code = it.str.trim();
+            if (lineByCode.has(code)) {
+              matchedLine = lineByCode.get(code);
+              break;
+            }
+          }
+          if (!matchedLine) continue;
 
-          const isPicked = pickedCodes.has(txt);
+          // Cari token angka paling kanan di baris item (posisi Open Qty)
+          let rightMost = null;
+          for (const it of row.items) {
+            const t = it.str.trim();
+            if (/^-?\d+(\.\d+)?$/.test(t)) {
+              if (!rightMost || it.transform[4] >= rightMost.transform[4]) {
+                rightMost = it;
+              }
+            }
+          }
+
+          const anchorX = rightMost
+            ? (rightMost.transform[4] + (rightMost.width || 14) + 6)
+            : (openHeaderX ? openHeaderX + 8 : width - 52);
+
+          const drawX = Math.max(4, Math.min(width - 28, anchorX + offsetX));
+          const isPicked = !!matchedLine.pick_confirmed;
           const mark = isPicked ? '[V]' : '[ ]';
-          const drawX = Math.max(4, Math.min(width - 28, x - 24));
 
           targetPage.drawText(mark, {
             x: drawX,
-            y,
+            y: row.y,
             size: 6.5,
             font: fontBold,
             color: isPicked
@@ -1934,7 +1969,7 @@
 
       let checkCount = 0;
       if (wantChecks) {
-        checkCount = await stampItemCheckmarksOnPdf(pdfDoc, originalBytes, lines, fontBold);
+        checkCount = await stampItemCheckmarksOnPdf(pdfDoc, originalBytes, lines, fontBold, offset?.x || 0);
       }
 
       let matchedCount = 0;
