@@ -1,0 +1,2069 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Move Order Handover Digital</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #2a374b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --cyan: #06b6d4;
+      --cyan-bg: rgba(6, 182, 212, 0.14);
+      --emerald: #10b981;
+      --emerald-bg: rgba(16, 185, 129, 0.14);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.14);
+      --radius: 12px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--text);
+      font-family: var(--sans); line-height: 1.45;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .hidden { display: none !important; }
+    button, input, select, textarea { font-family: inherit; font-size: 14px; color: var(--text); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 9px 14px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-weight: 600;
+      cursor: pointer; transition: 0.15s ease; min-height: 40px;
+    }
+    .btn:hover:not(:disabled) { border-color: #475569; background: #263449; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-emerald { background: #059669; border-color: #059669; color: #fff; }
+    .btn-emerald:hover:not(:disabled) { background: #047857; }
+    .btn-amber { background: #d97706; border-color: #d97706; color: #fff; }
+    .btn-danger { background: var(--red-bg); border-color: rgba(239,68,68,0.45); color: #fca5a5; }
+    .btn-sm { padding: 6px 10px; min-height: 34px; font-size: 13px; }
+    .btn-block { width: 100%; }
+
+    .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+    .field label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    input[type="text"], input[type="email"], input[type="password"], input[type="date"], input[type="number"], select, textarea {
+      width: 100%; padding: 10px 12px; border-radius: 9px;
+      border: 1px solid var(--border); background: #0f172a;
+      color: var(--text); outline: none; min-height: 40px;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+    textarea { font-family: var(--mono); font-size: 12.5px; resize: vertical; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+      letter-spacing: 0.03em; text-transform: uppercase; white-space: nowrap;
+    }
+    .role-admin { background: var(--amber-bg); color: #fbbf24; border: 1px solid rgba(245,158,11,0.35); }
+    .role-storekeeper { background: var(--cyan-bg); color: #22d3ee; border: 1px solid rgba(6,182,212,0.35); }
+    .role-spv { background: var(--emerald-bg); color: #34d399; border: 1px solid rgba(16,185,129,0.35); }
+
+    .st-uploaded { background: rgba(148,163,184,0.16); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.35); }
+    .st-preparing { background: var(--cyan-bg); color: #22d3ee; border: 1px solid rgba(6,182,212,0.35); }
+    .st-ready_for_handover { background: var(--amber-bg); color: #fbbf24; border: 1px solid rgba(245,158,11,0.35); }
+    .st-awaiting_spv { background: rgba(168,85,247,0.16); color: #d8b4fe; border: 1px solid rgba(168,85,247,0.38); }
+    .st-completed { background: var(--emerald-bg); color: #34d399; border: 1px solid rgba(16,185,129,0.35); }
+    .st-cancelled { background: var(--red-bg); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); }
+
+    .pill-count {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 20px; height: 20px; padding: 0 6px; margin-left: 6px;
+      border-radius: 999px; background: var(--amber); color: #0b1120;
+      font-size: 11px; font-weight: 800;
+    }
+
+    .center-screen {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .auth-card {
+      width: 100%; max-width: 450px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 16px; padding: 24px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+    }
+    .auth-switch {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: #0f172a; padding: 4px; border-radius: 10px;
+      border: 1px solid var(--border); margin-bottom: 18px;
+    }
+    .auth-switch button {
+      border: none; background: transparent; color: var(--muted); font-weight: 700;
+      padding: 9px; border-radius: 7px; cursor: pointer;
+    }
+    .auth-switch button.active { background: var(--primary); color: #fff; }
+    .brand-title { font-size: 19px; font-weight: 800; margin: 0 0 2px; letter-spacing: -0.01em; }
+    .brand-sub { font-size: 12.5px; color: var(--muted); margin: 0 0 18px; }
+
+    .alert {
+      padding: 10px 13px; border-radius: 9px; font-size: 13px; margin-bottom: 14px;
+      border: 1px solid var(--border); background: var(--surface-2);
+    }
+    .alert-err { background: var(--red-bg); border-color: rgba(239,68,68,0.4); color: #fecaca; }
+    .alert-warn { background: var(--amber-bg); border-color: rgba(245,158,11,0.4); color: #fde68a; }
+    .alert-ok { background: var(--emerald-bg); border-color: rgba(16,185,129,0.4); color: #a7f3d0; }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(11,17,32,0.92); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 10px;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .logo-box {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #06b6d4);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 14px; color: #fff; flex-shrink: 0;
+    }
+    .topbar-title { font-weight: 800; font-size: 15.5px; line-height: 1.2; }
+    .topbar-sub { font-size: 11.5px; color: var(--muted); }
+    .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .user-chip { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 5px 10px; }
+    .user-name { font-size: 13px; font-weight: 700; }
+
+    .container { max-width: 1180px; margin: 0 auto; padding: 16px; }
+    .nav-tabs { display: flex; gap: 6px; margin-bottom: 16px; overflow-x: auto; padding-bottom: 4px; }
+    .tab-btn {
+      display: inline-flex; align-items: center;
+      padding: 9px 15px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-weight: 700;
+      cursor: pointer; white-space: nowrap; min-height: 40px;
+    }
+    .tab-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+    .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 13px 14px; }
+    .kpi-label { font-size: 11.5px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .kpi-val { font-size: 26px; font-weight: 800; margin-top: 4px; font-family: var(--mono); }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; }
+    .filter-bar { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 10px; align-items: end; }
+
+    .mo-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+    .mo-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px; cursor: pointer; transition: 0.15s ease;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .mo-card:hover { border-color: var(--primary); background: #162032; }
+    .mo-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .mo-no { font-family: var(--mono); font-weight: 800; font-size: 16px; }
+    .mo-meta { font-size: 12.5px; color: var(--muted); display: flex; flex-direction: column; gap: 3px; }
+    .sig-dots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 4px; }
+    .sig-dot {
+      font-size: 10px; font-weight: 700; text-align: center; padding: 3px 4px;
+      border-radius: 5px; background: #0f172a; border: 1px solid var(--border); color: var(--muted);
+    }
+    .sig-dot.done { background: var(--emerald-bg); border-color: rgba(16,185,129,0.4); color: #34d399; }
+
+    .line-card { background: #0f172a; border: 1px solid var(--border); border-radius: 10px; padding: 13px; margin-bottom: 10px; }
+    .line-card.picked { border-color: rgba(16,185,129,0.45); background: rgba(16,185,129,0.05); }
+    .line-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+    .item-code { font-family: var(--mono); font-size: 16px; font-weight: 800; color: #60a5fa; }
+    .item-desc { font-size: 14px; font-weight: 600; margin: 4px 0 8px; }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .tag { font-size: 12px; font-family: var(--mono); padding: 3px 8px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); color: #e2e8f0; }
+    .qty-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+    .qty-box { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; text-align: center; }
+    .qty-box span { display: block; font-size: 10.5px; color: var(--muted); text-transform: uppercase; }
+    .qty-box strong { font-family: var(--mono); font-size: 15px; }
+    .pick-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-top: 8px; border-top: 1px dashed var(--border); }
+    .check-label { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13.5px; cursor: pointer; user-select: none; min-height: 36px; }
+    .check-label input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--emerald); cursor: pointer; }
+
+    .meta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .meta-item span { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; }
+    .meta-item strong { font-size: 13.5px; font-weight: 700; word-break: break-word; }
+
+    .sig-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .sig-slot { background: #0f172a; border: 1px solid var(--border); border-radius: 11px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .sig-slot.locked { opacity: 0.72; }
+    .sig-slot-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .sig-slot-title { font-weight: 800; font-size: 13.5px; }
+    .sig-img-wrap { background: #fff; border-radius: 8px; height: 110px; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 1px solid #cbd5e1; }
+    .sig-img-wrap img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .sig-empty { height: 110px; border-radius: 8px; border: 1px dashed var(--border); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 12.5px; text-align: center; padding: 8px; }
+    .sig-info { font-size: 12px; color: var(--muted); line-height: 1.35; }
+    .sig-info strong { color: var(--text); }
+
+    .pending-card {
+      background: #0f172a; border: 1px solid rgba(245,158,11,0.4); border-radius: 11px;
+      padding: 13px; margin-bottom: 10px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    }
+
+    .modal-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(2, 6, 23, 0.82); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 14px; }
+    .modal { width: 100%; max-width: 600px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px; max-height: 92vh; overflow-y: auto; }
+    .sig-canvas-box { background: #fff; border: 2px solid var(--primary); border-radius: 10px; overflow: hidden; margin-bottom: 12px; }
+    #sig-canvas { display: block; width: 100%; height: 220px; touch-action: none; cursor: crosshair; }
+
+    .table-wrap { overflow-x: auto; }
+    table.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.data-table th, table.data-table td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+    table.data-table th { color: var(--muted); font-size: 11.5px; text-transform: uppercase; background: #0f172a; }
+
+    .audit-item { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 12.5px; }
+    .audit-item:last-child { border-bottom: none; }
+    .audit-time { font-family: var(--mono); color: var(--muted); white-space: nowrap; }
+
+    .mode-switch { display: flex; gap: 8px; margin-bottom: 12px; }
+    .mode-switch .btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .dropzone { border: 2px dashed var(--border); border-radius: 12px; padding: 24px; text-align: center; background: #0f172a; margin-bottom: 12px; }
+    .dropzone input[type="file"] { max-width: 300px; margin-top: 8px; }
+
+    #toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      z-index: 90; padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 13.5px;
+      background: #1e293b; border: 1px solid var(--border); color: #fff;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+    }
+
+    @media (max-width: 820px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .filter-bar { grid-template-columns: 1fr 1fr; }
+      .meta-grid { grid-template-columns: repeat(2, 1fr); }
+      .sig-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 520px) {
+      .filter-bar { grid-template-columns: 1fr; }
+      .meta-grid { grid-template-columns: 1fr; }
+      .qty-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    #print-area { display: none; }
+    @media print {
+      @page { size: A4 landscape; margin: 12mm; }
+      body { background: #fff !important; color: #000 !important; }
+      #app-root, #auth-view, #config-view, #sig-modal, #toast { display: none !important; }
+      #print-area { display: block !important; color: #000; font-family: Arial, sans-serif; font-size: 11px; }
+      .p-header { display: flex; justify-content: space-between; border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 10px; }
+      .p-title { font-size: 16px; font-weight: bold; }
+      .p-meta { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+      .p-meta td { padding: 3px 6px; vertical-align: top; }
+      .p-table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+      .p-table th, .p-table td { border: 1px solid #000; padding: 5px 6px; vertical-align: top; }
+      .p-table th { background: #e5e7eb !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 10px; }
+      .p-num { text-align: right; font-family: monospace; }
+      .p-sig-table { width: 100%; border-collapse: collapse; margin-top: 18px; page-break-inside: avoid; }
+      .p-sig-table th, .p-sig-table td { border: 1px solid #000; width: 25%; text-align: center; padding: 6px; vertical-align: top; }
+      .p-sig-img { height: 68px; display: flex; align-items: center; justify-content: center; }
+      .p-sig-img img { max-height: 64px; max-width: 100%; }
+      .p-foot { margin-top: 10px; font-size: 9px; color: #444; display: flex; justify-content: space-between; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. KONFIGURASI SUPABASE -->
+  <div id="config-view" class="center-screen hidden">
+    <div class="auth-card">
+      <h1 class="brand-title">Hubungkan ke Supabase</h1>
+      <p class="brand-sub">Isi <strong>Project URL</strong> dan <strong>anon public key</strong> dari Supabase → Project Settings → API, atau simpan langsung di variabel <code>DEFAULT_SUPABASE_ANON_KEY</code> dalam file <code>index.html</code>.</p>
+      <div id="cfg-err" class="alert alert-err hidden"></div>
+      <div class="field">
+        <label>Supabase Project URL</label>
+        <input id="cfg-url" type="text" placeholder="https://gldkeyhwcdgliykrdfkz.supabase.co" />
+      </div>
+      <div class="field">
+        <label>Supabase Anon Public Key</label>
+        <input id="cfg-key" type="text" placeholder="eyJhbGciOiJIUzI1NiIs..." />
+      </div>
+      <button class="btn btn-primary btn-block" onclick="saveRuntimeConfig()">Simpan &amp; Lanjut</button>
+    </div>
+  </div>
+
+  <!-- 2. LOGIN & CREATE ACCOUNT -->
+  <div id="auth-view" class="center-screen hidden">
+    <div class="auth-card">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+        <div class="logo-box">MO</div>
+        <div>
+          <h1 class="brand-title">Move Order Handover</h1>
+          <div style="font-size:12px;color:var(--muted);">Digital Pick Slip &amp; TTD Gudang</div>
+        </div>
+      </div>
+
+      <div class="auth-switch">
+        <button type="button" id="auth-mode-login" class="active" onclick="setAuthMode('login')">Masuk</button>
+        <button type="button" id="auth-mode-register" onclick="setAuthMode('register')">Create Account</button>
+      </div>
+
+      <div id="login-err" class="alert alert-err hidden"></div>
+      <div id="login-ok" class="alert alert-ok hidden"></div>
+
+      <!-- Form Masuk -->
+      <form id="login-form">
+        <div class="field">
+          <label>Email Akun</label>
+          <input id="login-email" type="email" autocomplete="username" placeholder="nama@perusahaan.com" required />
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input id="login-pass" type="password" autocomplete="current-password" placeholder="Masukkan password" required />
+        </div>
+        <button id="login-btn" type="submit" class="btn btn-primary btn-block">Masuk</button>
+      </form>
+
+      <!-- Form Create Account -->
+      <form id="register-form" class="hidden">
+        <div class="field">
+          <label>Nama Lengkap</label>
+          <input id="reg-name" type="text" placeholder="cth: Budi Santoso" required />
+        </div>
+        <div class="field">
+          <label>NRP / ID Karyawan (Opsional)</label>
+          <input id="reg-nrp" type="text" placeholder="cth: 12345" />
+        </div>
+        <div class="field">
+          <label>Email Akun</label>
+          <input id="reg-email" type="email" placeholder="nama@perusahaan.com" required />
+        </div>
+        <div class="field">
+          <label>Role yang Diajukan</label>
+          <select id="reg-role">
+            <option value="storekeeper">Storekeeper (TTD Issued / Received)</option>
+            <option value="admin">Admin (Upload + TTD Transact / Issued / Received)</option>
+            <option value="spv">SPV (Semua Akses + TTD Store Officer)</option>
+          </select>
+          <span style="font-size:11.5px;color:var(--muted);">Role final tetap dikonfirmasi oleh Admin / SPV saat aktivasi akun.</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div class="field">
+            <label>Password</label>
+            <input id="reg-pass" type="password" minlength="6" placeholder="Min. 6 karakter" required />
+          </div>
+          <div class="field">
+            <label>Ulangi Password</label>
+            <input id="reg-pass2" type="password" minlength="6" placeholder="Ulangi password" required />
+          </div>
+        </div>
+        <button id="reg-btn" type="submit" class="btn btn-emerald btn-block">Buat Akun (Menunggu Konfirmasi)</button>
+      </form>
+
+      <p style="font-size:12px;color:var(--muted);margin:14px 0 0;text-align:center;">
+        Akun baru otomatis berstatus <strong>Pending</strong> dan hanya bisa masuk setelah disetujui Admin / SPV.
+      </p>
+      <div id="reconfig-link" style="text-align:center;margin-top:10px;" class="hidden">
+        <button type="button" class="btn btn-sm" onclick="openConfigReset()">Ganti Koneksi Supabase</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. APLIKASI UTAMA -->
+  <div id="app-root" class="hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="logo-box">MO</div>
+        <div>
+          <div class="topbar-title">Move Order Digital Handover</div>
+          <div class="topbar-sub" id="rt-status">● Menyambung realtime...</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="user-chip">
+          <div><div class="user-name" id="hdr-user-name">-</div></div>
+          <span id="hdr-user-role" class="badge">-</span>
+        </div>
+        <button class="btn btn-sm" onclick="handleLogout()">Keluar</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <nav class="nav-tabs" id="nav-tabs">
+        <button class="tab-btn active" data-tab="queue" onclick="switchTab('queue')">Antrean &amp; Daftar MO</button>
+        <button class="tab-btn hidden" id="tab-btn-upload" data-tab="upload" onclick="switchTab('upload')">Upload MO Baru</button>
+        <button class="tab-btn hidden" id="tab-btn-users" data-tab="users" onclick="switchTab('users')">
+          Manajemen User <span id="pending-badge" class="pill-count hidden">0</span>
+        </button>
+      </nav>
+
+      <!-- TAB: QUEUE -->
+      <section id="tab-queue">
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-label">Baru Di-upload</div><div class="kpi-val" id="kpi-uploaded">0</div></div>
+          <div class="kpi"><div class="kpi-label">Disiapkan / Ready</div><div class="kpi-val" id="kpi-progress" style="color:#fbbf24;">0</div></div>
+          <div class="kpi"><div class="kpi-label">Menunggu SPV</div><div class="kpi-val" id="kpi-spv" style="color:#d8b4fe;">0</div></div>
+          <div class="kpi"><div class="kpi-label">Selesai (Arsip)</div><div class="kpi-val" id="kpi-done" style="color:#34d399;">0</div></div>
+        </div>
+
+        <div class="card">
+          <div class="filter-bar">
+            <div class="field" style="margin:0;">
+              <label>Cari MO / Project / Created By</label>
+              <input id="f-search" type="text" placeholder="cth: 56729017 atau SMGE50..." oninput="renderMoList()" />
+            </div>
+            <div class="field" style="margin:0;">
+              <label>Status</label>
+              <select id="f-status" onchange="renderMoList()">
+                <option value="all">Semua Status</option>
+                <option value="uploaded">Baru Di-upload</option>
+                <option value="preparing">Sedang Disiapkan</option>
+                <option value="ready_for_handover">Siap Handover</option>
+                <option value="awaiting_spv">Menunggu SPV</option>
+                <option value="completed">Selesai</option>
+                <option value="cancelled">Dibatalkan</option>
+              </select>
+            </div>
+            <div class="field" style="margin:0;">
+              <label>Tanggal MO</label>
+              <input id="f-date" type="date" onchange="renderMoList()" />
+            </div>
+            <button class="btn" onclick="loadMoveOrders()">Refresh</button>
+          </div>
+        </div>
+
+        <div id="mo-list-container" class="mo-list"></div>
+      </section>
+
+      <!-- TAB: DETAIL MO -->
+      <section id="tab-detail" class="hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+          <button class="btn" onclick="closeDetail()">← Kembali ke Antrean</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;" id="detail-actions"></div>
+        </div>
+        <div id="detail-content"></div>
+      </section>
+
+      <!-- TAB: UPLOAD MO (ADMIN & SPV) -->
+      <section id="tab-upload" class="hidden">
+        <div class="card">
+          <h2 style="margin:0 0 6px;font-size:17px;">Upload Move Order Pick Slip (Oracle)</h2>
+          <p style="margin:0 0 14px;font-size:13px;color:var(--muted);">
+            Pilih file hasil <strong>Save as PDF</strong> digital dari browser Oracle (<code>FNDWRR.exe</code>) atau tempel teks mentahnya (<code>Ctrl+A → Ctrl+C</code>). Jangan upload foto/scan.
+          </p>
+
+          <div class="mode-switch">
+            <button type="button" class="btn active" id="mode-pdf-btn" onclick="setUploadMode('pdf')">Upload File PDF</button>
+            <button type="button" class="btn" id="mode-text-btn" onclick="setUploadMode('text')">Copy-Paste Teks Mentah</button>
+          </div>
+
+          <div id="upload-pdf-box" class="dropzone">
+            <div style="font-weight:700;">Pilih file PDF Move Order (digital)</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:3px;">Bisa berisi 1 halaman, banyak halaman, atau gabungan beberapa Move Order.</div>
+            <input id="pdf-file-input" type="file" accept="application/pdf,.pdf" />
+            <div id="pdf-file-info" style="font-size:12px;color:#60a5fa;margin-top:8px;"></div>
+          </div>
+
+          <div id="upload-text-box" class="field hidden">
+            <label>Paste Teks Mentah dari Halaman Oracle FNDWRR.exe</label>
+            <textarea id="raw-text-input" rows="12" placeholder="Paste isi halaman MOVE ORDER PICK SLIP di sini..."></textarea>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;">
+            <label class="check-label">
+              <input id="req-spv-checkbox" type="checkbox" checked />
+              <span>Wajib TTD SPV (Store Officer)</span>
+            </label>
+            <button id="parse-btn" class="btn btn-primary" onclick="handleParse()">Parse &amp; Preview Data</button>
+          </div>
+        </div>
+
+        <div id="parse-err" class="alert alert-err hidden"></div>
+        <div id="preview-container"></div>
+      </section>
+
+      <!-- TAB: MANAJEMEN USER & KONFIRMASI (ADMIN & SPV) -->
+      <section id="tab-users" class="hidden">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+            <div>
+              <h2 style="margin:0;font-size:17px;">Menunggu Konfirmasi Akun</h2>
+              <div style="font-size:12.5px;color:var(--muted);">User yang baru daftar lewat menu <strong>Create Account</strong> muncul di sini untuk disetujui dan diberi role final.</div>
+            </div>
+            <button class="btn btn-sm" onclick="loadUsers()">Refresh</button>
+          </div>
+          <div id="pending-users-box"></div>
+        </div>
+
+        <div class="card">
+          <h2 style="margin:0 0 10px;font-size:16px;">Semua Akun Terdaftar</h2>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Nama Lengkap</th>
+                  <th>Email</th>
+                  <th>NRP</th>
+                  <th>Role</th>
+                  <th>Persetujuan</th>
+                  <th>Status Aktif</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="users-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 4. MODAL SIGNATURE PAD -->
+  <div id="sig-modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div>
+          <div style="font-weight:800;font-size:16px;" id="sig-modal-title">Tanda Tangan</div>
+          <div style="font-size:12px;color:var(--muted);">Gunakan jari atau stylus di area putih</div>
+        </div>
+        <button class="btn btn-sm" onclick="closeSigModal()">Tutup</button>
+      </div>
+      <div id="sig-modal-err" class="alert alert-err hidden"></div>
+      <div class="field">
+        <label id="sig-name-label">Nama Terang</label>
+        <input id="sig-signer-name" type="text" placeholder="Nama lengkap penandatangan" />
+      </div>
+      <div class="field">
+        <label>Dept / NRP (Opsional / disarankan untuk Received By)</label>
+        <input id="sig-signer-dept" type="text" placeholder="cth: Produksi / NRP 12345" />
+      </div>
+      <div class="sig-canvas-box">
+        <canvas id="sig-canvas"></canvas>
+      </div>
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <button class="btn" type="button" onclick="clearSigCanvas()">Hapus Coretan</button>
+        <button class="btn btn-emerald" type="button" id="sig-save-btn" onclick="submitSignature()">Simpan Tanda Tangan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden"></div>
+  <div id="print-area"></div>
+
+  <script>
+    // =========================================================================
+    // KONFIGURASI SUPABASE
+    // URL diambil dari project HANDOVER MO di Supabase.
+    // Ganti DEFAULT_SUPABASE_ANON_KEY dengan anon public key dari:
+    // Supabase Dashboard -> Project Settings -> API
+    // =========================================================================
+    const DEFAULT_SUPABASE_URL = 'https://gldkeyhwcdgliykrdfkz.supabase.co';
+    const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_wxC-zEfPVNvt2HoqZ27Sng_VM4eGQCO';
+
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const SLOT_META = [
+      { key: 'transacted_by', label: 'Transacted By', allowed: ['admin', 'spv'] },
+      { key: 'issued_by',     label: 'Issued By',     allowed: ['admin', 'storekeeper', 'spv'] },
+      { key: 'store_officer', label: 'Store Officer', allowed: ['spv'] },
+      { key: 'received_by',   label: 'Received By',   allowed: ['admin', 'storekeeper', 'spv'] },
+    ];
+
+    const STATUS_LABEL = {
+      uploaded: 'Baru Di-upload',
+      preparing: 'Sedang Disiapkan',
+      ready_for_handover: 'Siap Handover',
+      awaiting_spv: 'Menunggu SPV',
+      completed: 'Selesai',
+      cancelled: 'Dibatalkan',
+    };
+
+    const MONTHS = {
+      JAN: '01', FEB: '02', MAR: '03', APR: '04', MAY: '05', JUN: '06',
+      JUL: '07', AUG: '08', SEP: '09', OCT: '10', NOV: '11', DEC: '12',
+    };
+
+    let sb = null;
+    let currentUser = null;
+    let currentProfile = null;
+    let moveOrders = [];
+    let activeMo = null;
+    let activeLines = [];
+    let activeSigs = [];
+    let activeAudits = [];
+    let uploadMode = 'pdf';
+    let selectedPdfFile = null;
+    let parsedDrafts = [];
+    let parsedRawText = '';
+    let parsedHash = '';
+    let realtimeChannel = null;
+    let refreshTimer = null;
+
+    let sigTargetSlot = null;
+    let sigExistingId = null;
+    let sigDrawing = false;
+    let sigHasStroke = false;
+    let sigCtx = null;
+
+    const $ = (id) => document.getElementById(id);
+
+    function escapeHtml(s) {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg, isError = false) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.style.borderColor = isError ? '#ef4444' : '#3b82f6';
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 3400);
+    }
+
+    function formatDate(iso) {
+      if (!iso) return '-';
+      const d = String(iso).slice(0, 10).split('-');
+      return d.length === 3 ? `${d[2]}/${d[1]}/${d[0]}` : iso;
+    }
+
+    function formatDateTime(iso) {
+      if (!iso) return '-';
+      const dt = new Date(iso);
+      if (isNaN(dt)) return iso;
+      const p = (n) => String(n).padStart(2, '0');
+      return `${p(dt.getDate())}/${p(dt.getMonth() + 1)}/${dt.getFullYear()} ${p(dt.getHours())}:${p(dt.getMinutes())}`;
+    }
+
+    function canSignSlot(role, slotKey) {
+      const meta = SLOT_META.find((s) => s.key === slotKey);
+      return meta ? meta.allowed.includes(role) : false;
+    }
+
+    async function sha256Hex(text) {
+      if (window.crypto && crypto.subtle) {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+        return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+      }
+      let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text.charCodeAt(i);
+        h1 = Math.imul(h1 ^ ch, 2654435761);
+        h2 = Math.imul(h2 ^ ch, 1597334677);
+      }
+      return (Math.abs(h1).toString(16).padStart(8,'0') + Math.abs(h2).toString(16).padStart(8,'0')).repeat(4);
+    }
+
+    // =========================================================================
+    // INIT & AUTH
+    // =========================================================================
+    function getCredentials() {
+      const isPlaceholder = DEFAULT_SUPABASE_URL.includes('YOUR_PROJECT_ID') ||
+        DEFAULT_SUPABASE_ANON_KEY.includes('YOUR_SUPABASE_ANON_KEY');
+      if (!isPlaceholder) {
+        return { url: DEFAULT_SUPABASE_URL, key: DEFAULT_SUPABASE_ANON_KEY, runtime: false };
+      }
+      const savedUrl = localStorage.getItem('mo_sb_url') || '';
+      const savedKey = localStorage.getItem('mo_sb_key') || '';
+      if (savedUrl && savedKey) {
+        return { url: savedUrl, key: savedKey, runtime: true };
+      }
+      return null;
+    }
+
+    function saveRuntimeConfig() {
+      const url = $('cfg-url').value.trim().replace(/\/+$/, '');
+      const key = $('cfg-key').value.trim();
+      if (!url.startsWith('https://') || key.length < 20) {
+        $('cfg-err').textContent = 'Pastikan URL diawali https:// dan anon key valid.';
+        $('cfg-err').classList.remove('hidden');
+        return;
+      }
+      localStorage.setItem('mo_sb_url', url);
+      localStorage.setItem('mo_sb_key', key);
+      location.reload();
+    }
+
+    function openConfigReset() {
+      localStorage.removeItem('mo_sb_url');
+      localStorage.removeItem('mo_sb_key');
+      location.reload();
+    }
+
+    function setAuthMode(mode) {
+      const isLogin = mode === 'login';
+      $('auth-mode-login').classList.toggle('active', isLogin);
+      $('auth-mode-register').classList.toggle('active', !isLogin);
+      $('login-form').classList.toggle('hidden', !isLogin);
+      $('register-form').classList.toggle('hidden', isLogin);
+      $('login-err').classList.add('hidden');
+      $('login-ok').classList.add('hidden');
+    }
+
+    async function boot() {
+      const creds = getCredentials();
+      if (!creds) {
+        if (!DEFAULT_SUPABASE_URL.includes('YOUR_PROJECT_ID')) {
+          $('cfg-url').value = DEFAULT_SUPABASE_URL;
+        }
+        $('config-view').classList.remove('hidden');
+        return;
+      }
+      if (creds.runtime) $('reconfig-link').classList.remove('hidden');
+
+      sb = supabase.createClient(creds.url, creds.key, {
+        auth: { persistSession: true, autoRefreshToken: true },
+      });
+
+      const { data: { session } } = await sb.auth.getSession();
+      if (session && session.user) {
+        await afterAuth(session.user);
+      } else {
+        showLoginView();
+      }
+    }
+
+    function showLoginView(errMsg = '', okMsg = '') {
+      $('config-view').classList.add('hidden');
+      $('app-root').classList.add('hidden');
+      $('auth-view').classList.remove('hidden');
+      $('login-err').classList.toggle('hidden', !errMsg);
+      if (errMsg) $('login-err').textContent = errMsg;
+      $('login-ok').classList.toggle('hidden', !okMsg);
+      if (okMsg) $('login-ok').textContent = okMsg;
+    }
+
+    $('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      $('login-err').classList.add('hidden');
+      $('login-ok').classList.add('hidden');
+      const btn = $('login-btn');
+      btn.disabled = true;
+      btn.textContent = 'Memeriksa...';
+      try {
+        const email = $('login-email').value.trim();
+        const password = $('login-pass').value;
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        await afterAuth(data.user);
+      } catch (err) {
+        $('login-err').textContent = err.message === 'Invalid login credentials'
+          ? 'Email atau password salah.'
+          : err.message;
+        $('login-err').classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Masuk';
+      }
+    });
+
+    $('register-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      $('login-err').classList.add('hidden');
+      $('login-ok').classList.add('hidden');
+
+      const name = $('reg-name').value.trim();
+      const nrp = $('reg-nrp').value.trim();
+      const email = $('reg-email').value.trim();
+      const requestedRole = $('reg-role').value;
+      const pass = $('reg-pass').value;
+      const pass2 = $('reg-pass2').value;
+
+      if (pass !== pass2) {
+        $('login-err').textContent = 'Konfirmasi password tidak sama.';
+        $('login-err').classList.remove('hidden');
+        return;
+      }
+
+      const btn = $('reg-btn');
+      btn.disabled = true;
+      btn.textContent = 'Mendaftarkan...';
+
+      try {
+        const { data, error } = await sb.auth.signUp({
+          email,
+          password: pass,
+          options: {
+            data: {
+              full_name: name,
+              nrp: nrp || null,
+              requested_role: requestedRole,
+            },
+          },
+        });
+        if (error) throw error;
+
+        // Jangan biarkan sesi pending tetap masuk
+        if (data?.session) {
+          await sb.auth.signOut();
+        }
+
+        $('register-form').reset();
+        setAuthMode('login');
+        $('login-ok').textContent =
+          'Akun berhasil dibuat! Status saat ini: Menunggu Konfirmasi Admin / SPV. Setelah disetujui, kamu bisa langsung masuk dengan email dan password tadi.';
+        $('login-ok').classList.remove('hidden');
+      } catch (err) {
+        $('login-err').textContent = /already registered/i.test(err.message)
+          ? 'Email ini sudah terdaftar. Silakan masuk atau minta Admin/SPV mengecek status akun.'
+          : err.message;
+        $('login-err').classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Buat Akun (Menunggu Konfirmasi)';
+      }
+    });
+
+    async function afterAuth(user) {
+      currentUser = user;
+      const { data: prof, error } = await sb
+        .from('profiles')
+        .select('*')
+        .eq('id', user.id)
+        .single();
+
+      if (error || !prof) {
+        await sb.auth.signOut();
+        showLoginView('Profil akun belum tersedia di database. Pastikan supabase_setup.sql sudah dijalankan.');
+        return;
+      }
+      if (prof.approval_status === 'pending') {
+        await sb.auth.signOut();
+        showLoginView('Akun kamu masih menunggu konfirmasi Admin / SPV. Hubungi Admin untuk aktivasi.');
+        return;
+      }
+      if (prof.approval_status === 'rejected') {
+        await sb.auth.signOut();
+        showLoginView('Pendaftaran akun kamu ditolak. Hubungi Admin / SPV untuk info lebih lanjut.');
+        return;
+      }
+      if (!prof.is_active) {
+        await sb.auth.signOut();
+        showLoginView('Akun ini sedang dinonaktifkan oleh Admin / SPV.');
+        return;
+      }
+
+      currentProfile = prof;
+      $('auth-view').classList.add('hidden');
+      $('app-root').classList.remove('hidden');
+
+      $('hdr-user-name').textContent = prof.full_name;
+      const roleBadge = $('hdr-user-role');
+      roleBadge.textContent = prof.role.toUpperCase();
+      roleBadge.className = `badge role-${prof.role}`;
+
+      const isMgr = ['admin', 'spv'].includes(prof.role);
+      $('tab-btn-upload').classList.toggle('hidden', !isMgr);
+      $('tab-btn-users').classList.toggle('hidden', !isMgr);
+
+      await loadMoveOrders();
+      if (isMgr) await refreshPendingBadge();
+      subscribeRealtime();
+      switchTab('queue');
+    }
+
+    async function handleLogout() {
+      if (realtimeChannel) {
+        await sb.removeChannel(realtimeChannel);
+        realtimeChannel = null;
+      }
+      await sb.auth.signOut();
+      currentUser = null;
+      currentProfile = null;
+      activeMo = null;
+      showLoginView();
+    }
+
+    // =========================================================================
+    // REALTIME
+    // =========================================================================
+    function subscribeRealtime() {
+      if (realtimeChannel) sb.removeChannel(realtimeChannel);
+      realtimeChannel = sb
+        .channel('mo-live-updates')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'move_orders' }, () => scheduleRefresh(false, false))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'move_order_lines' }, () => scheduleRefresh(true, false))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'move_order_signatures' }, () => scheduleRefresh(true, false))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => scheduleRefresh(false, true))
+        .subscribe((status) => {
+          const el = $('rt-status');
+          if (status === 'SUBSCRIBED') {
+            el.textContent = '● Realtime aktif';
+            el.style.color = '#34d399';
+          } else {
+            el.textContent = '● Menyambung realtime...';
+            el.style.color = '#94a3b8';
+          }
+        });
+    }
+
+    function scheduleRefresh(refreshDetailToo, refreshUsersToo) {
+      clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(async () => {
+        if (refreshUsersToo && ['admin', 'spv'].includes(currentProfile?.role)) {
+          await refreshPendingBadge();
+          if (!$('tab-users').classList.contains('hidden')) await loadUsers();
+          return;
+        }
+        await loadMoveOrders(true);
+        if (refreshDetailToo && activeMo) await openMoDetail(activeMo.id, true);
+      }, 350);
+    }
+
+    async function refreshPendingBadge() {
+      const { count } = await sb
+        .from('profiles')
+        .select('id', { count: 'exact', head: true })
+        .eq('approval_status', 'pending');
+      const badge = $('pending-badge');
+      if (count && count > 0) {
+        badge.textContent = count;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // NAVIGASI TAB
+    // =========================================================================
+    function switchTab(tab) {
+      ['queue', 'detail', 'upload', 'users'].forEach((t) => {
+        $(`tab-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.tab-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.tab === tab);
+      });
+      if (tab === 'users' && ['admin', 'spv'].includes(currentProfile?.role)) loadUsers();
+      if (tab === 'queue') activeMo = null;
+    }
+
+    // =========================================================================
+    // DAFTAR MOVE ORDER
+    // =========================================================================
+    async function loadMoveOrders(silent = false) {
+      const { data, error } = await sb
+        .from('move_orders')
+        .select('*, move_order_signatures(slot), move_order_lines(id, pick_confirmed)')
+        .order('uploaded_at', { ascending: false })
+        .limit(250);
+
+      if (error) {
+        if (!silent) showToast('Gagal memuat daftar MO: ' + error.message, true);
+        return;
+      }
+      moveOrders = data || [];
+      renderKpis();
+      renderMoList();
+    }
+
+    function renderKpis() {
+      const c = { up: 0, prog: 0, spv: 0, done: 0 };
+      moveOrders.forEach((m) => {
+        if (m.status === 'uploaded') c.up++;
+        else if (m.status === 'preparing' || m.status === 'ready_for_handover') c.prog++;
+        else if (m.status === 'awaiting_spv') c.spv++;
+        else if (m.status === 'completed') c.done++;
+      });
+      $('kpi-uploaded').textContent = c.up;
+      $('kpi-progress').textContent = c.prog;
+      $('kpi-spv').textContent = c.spv;
+      $('kpi-done').textContent = c.done;
+    }
+
+    function renderMoList() {
+      const q = $('f-search').value.trim().toLowerCase();
+      const st = $('f-status').value;
+      const dt = $('f-date').value;
+
+      const filtered = moveOrders.filter((m) => {
+        if (st !== 'all' && m.status !== st) return false;
+        if (dt && m.move_ord_date !== dt) return false;
+        if (q) {
+          const hay = [m.move_ord_no, m.project_no, m.created_by_oracle, m.ord_type, m.trans_type]
+            .filter(Boolean).join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const box = $('mo-list-container');
+      if (!filtered.length) {
+        box.innerHTML = `<div class="card" style="grid-column:1/-1;text-align:center;color:var(--muted);">Belum ada data Move Order yang sesuai filter.</div>`;
+        return;
+      }
+
+      box.innerHTML = filtered.map((m) => {
+        const sigs = new Set((m.move_order_signatures || []).map((s) => s.slot));
+        const lines = m.move_order_lines || [];
+        const picked = lines.filter((l) => l.pick_confirmed).length;
+        return `
+          <div class="mo-card" onclick="openMoDetail('${m.id}')">
+            <div class="mo-card-top">
+              <div>
+                <div class="mo-no">MO ${escapeHtml(m.move_ord_no)}${m.revision_no > 1 ? ` <span style="color:#fbbf24;font-size:12px;">REV ${m.revision_no}</span>` : ''}</div>
+                <div style="font-size:12px;color:#60a5fa;font-family:var(--mono);">${escapeHtml(m.project_no || '-')}</div>
+              </div>
+              <span class="badge st-${m.status}">${escapeHtml(STATUS_LABEL[m.status] || m.status)}</span>
+            </div>
+            <div class="mo-meta">
+              <div>Tanggal MO: <strong style="color:var(--text);">${formatDate(m.move_ord_date)}</strong> · ${lines.length} item (${picked}/${lines.length} siap)</div>
+              <div>Tipe: ${escapeHtml(m.ord_type || '-')} · ${escapeHtml(m.trans_type || '-')}</div>
+              <div>Created By: ${escapeHtml(m.created_by_oracle || '-')}</div>
+            </div>
+            <div class="sig-dots">
+              <div class="sig-dot ${sigs.has('transacted_by') ? 'done' : ''}">Transact</div>
+              <div class="sig-dot ${sigs.has('issued_by') ? 'done' : ''}">Issued</div>
+              <div class="sig-dot ${sigs.has('store_officer') ? 'done' : ''}">${m.requires_spv_sign ? 'SPV' : 'SPV*'}</div>
+              <div class="sig-dot ${sigs.has('received_by') ? 'done' : ''}">Received</div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    // =========================================================================
+    // DETAIL, CHECKLIST, & 4-SLOT TANDA TANGAN
+    // =========================================================================
+    async function openMoDetail(id, isRealtimeRefresh = false) {
+      const [moRes, lineRes, sigRes, audRes] = await Promise.all([
+        sb.from('move_orders').select('*').eq('id', id).single(),
+        sb.from('move_order_lines').select('*').eq('move_order_id', id).order('sr_no', { ascending: true }),
+        sb.from('move_order_signatures').select('*').eq('move_order_id', id),
+        sb.from('move_order_audit_logs').select('*').eq('move_order_id', id).order('created_at', { ascending: false }).limit(30),
+      ]);
+
+      if (moRes.error) {
+        if (!isRealtimeRefresh) showToast('Gagal membuka detail MO: ' + moRes.error.message, true);
+        return;
+      }
+
+      activeMo = moRes.data;
+      activeLines = lineRes.data || [];
+      activeSigs = sigRes.data || [];
+      activeAudits = audRes.data || [];
+
+      if (!isRealtimeRefresh) switchTab('detail');
+      renderDetail();
+    }
+
+    function closeDetail() {
+      activeMo = null;
+      switchTab('queue');
+      loadMoveOrders(true);
+    }
+
+    function renderDetail() {
+      const m = activeMo;
+      const role = currentProfile.role;
+      const locked = m.status === 'completed' || m.status === 'cancelled';
+
+      let btns = `<button class="btn btn-sm" onclick="printCurrentMo()">Cetak / PDF A4</button>`;
+      if (m.source_file_path) {
+        btns += `<button class="btn btn-sm" onclick="openOriginalPdf()">PDF Asli Oracle</button>`;
+      }
+      if (!locked) {
+        if (m.status === 'uploaded') {
+          btns += `<button class="btn btn-sm btn-primary" onclick="changeMoStatus('preparing')">Mulai Siapkan</button>`;
+        }
+        if (m.status === 'uploaded' || m.status === 'preparing') {
+          btns += `<button class="btn btn-sm btn-amber" onclick="changeMoStatus('ready_for_handover')">Siap Handover</button>`;
+        }
+        if (['admin', 'spv'].includes(role)) {
+          btns += `<button class="btn btn-sm" onclick="toggleSpvRequired()">${m.requires_spv_sign ? 'Jadikan SPV Opsional' : 'Wajibkan SPV'}</button>`;
+          btns += `<button class="btn btn-sm btn-danger" onclick="changeMoStatus('cancelled')">Batalkan</button>`;
+        }
+      } else if (role === 'spv') {
+        btns += `<button class="btn btn-sm btn-amber" onclick="reopenMo()">Buka Kembali (Reopen)</button>`;
+      }
+      $('detail-actions').innerHTML = btns;
+
+      const linesHtml = activeLines.map((ln) => `
+        <div class="line-card ${ln.pick_confirmed ? 'picked' : ''}">
+          <div class="line-top">
+            <div>
+              <div class="item-code">${escapeHtml(ln.item_code)}</div>
+              <div class="item-desc">${escapeHtml(ln.item_desc)}</div>
+            </div>
+            <span class="tag">Sr #${ln.sr_no}${ln.op_sq != null ? ` · Op ${ln.op_sq}` : ''}</span>
+          </div>
+          <div class="tag-row">
+            <span class="tag">Locator: ${escapeHtml(ln.locator || '-')}</span>
+            <span class="tag">Job: ${escapeHtml(ln.job_no || '-')}</span>
+            <span class="tag">Tgl Trans: ${formatDate(ln.trans_date)}</span>
+          </div>
+          <div class="qty-grid">
+            <div class="qty-box"><span>Req Qty</span><strong>${ln.req_qty}</strong></div>
+            <div class="qty-box"><span>Issued Qty</span><strong style="color:#34d399;">${ln.issued_qty}</strong></div>
+            <div class="qty-box"><span>Open Qty</span><strong style="color:${Number(ln.open_qty) > 0 ? '#fbbf24' : '#cbd5e1'};">${ln.open_qty}</strong></div>
+            <div class="qty-box"><span>UOM</span><strong>${escapeHtml(ln.uom || '-')}</strong></div>
+          </div>
+          ${ln.parse_warning ? `<div class="alert alert-warn" style="margin-bottom:8px;">⚠ ${escapeHtml(ln.parse_warning)}</div>` : ''}
+          <div class="pick-row">
+            <label class="check-label">
+              <input type="checkbox" ${ln.pick_confirmed ? 'checked' : ''} ${locked ? 'disabled' : ''} onchange="toggleLinePick('${ln.id}', this.checked)" />
+              <span>${ln.pick_confirmed ? 'Sudah disiapkan / dicek fisik' : 'Tandai sudah disiapkan'}</span>
+            </label>
+            <input type="text" placeholder="Catatan barang (opsional)..." value="${escapeHtml(ln.handover_notes || '')}"
+              ${locked ? 'disabled' : ''} style="flex:1;min-width:190px;"
+              onblur="saveLineNote('${ln.id}', this.value)" />
+          </div>
+        </div>
+      `).join('');
+
+      const sigMap = {};
+      activeSigs.forEach((s) => { sigMap[s.slot] = s; });
+
+      const sigsHtml = SLOT_META.map((slot) => {
+        const s = sigMap[slot.key];
+        const allowed = canSignSlot(role, slot.key);
+        const optionalTag = (slot.key === 'store_officer' && !m.requires_spv_sign)
+          ? '<span style="font-size:11px;color:var(--muted);">(Opsional)</span>' : '';
+        const roleLockText = slot.allowed.map((r) => r.toUpperCase()).join(' / ');
+
+        let bodyHtml = '';
+        if (s) {
+          bodyHtml = `
+            <div class="sig-img-wrap"><img src="${s.signature_data_url}" alt="TTD ${escapeHtml(slot.label)}" /></div>
+            <div class="sig-info">
+              <div><strong>${escapeHtml(s.signer_name)}</strong>${s.signer_dept_or_nrp ? ` · ${escapeHtml(s.signer_dept_or_nrp)}` : ''}</div>
+              <div>Sesi: <span class="badge role-${s.signer_role_snapshot}" style="font-size:10px;padding:1px 6px;">${s.signer_role_snapshot}</span> · ${formatDateTime(s.signed_at)}</div>
+            </div>
+            ${(!locked && role === 'spv')
+              ? `<button class="btn btn-sm" onclick="openSigModal('${slot.key}')">Ganti TTD (SPV)</button>`
+              : ''}
+          `;
+        } else {
+          bodyHtml = `
+            <div class="sig-empty">${allowed ? 'Belum ditandatangani' : `Terkunci — Khusus ${roleLockText}`}</div>
+            ${(!locked && allowed)
+              ? `<button class="btn btn-primary btn-block" onclick="openSigModal('${slot.key}')">Tanda Tangan ${escapeHtml(slot.label)}</button>`
+              : `<button class="btn btn-block" disabled>${locked ? 'Dokumen Terkunci' : 'Tidak Ada Akses TTD'}</button>`}
+          `;
+        }
+
+        return `
+          <div class="sig-slot ${(!allowed && !s) ? 'locked' : ''}">
+            <div class="sig-slot-head">
+              <div class="sig-slot-title">${escapeHtml(slot.label)} ${optionalTag}</div>
+              <span class="badge ${s ? 'st-completed' : 'st-uploaded'}">${s ? 'TERTANDA' : 'KOSONG'}</span>
+            </div>
+            ${bodyHtml}
+          </div>
+        `;
+      }).join('');
+
+      const auditHtml = activeAudits.length
+        ? activeAudits.map((a) => `
+            <div class="audit-item">
+              <div class="audit-time">${formatDateTime(a.created_at)}</div>
+              <div><strong>${escapeHtml(a.actor_name || 'Sistem')}</strong> — <span style="color:#60a5fa;font-weight:700;">${escapeHtml(a.action)}</span>
+                ${a.meta?.detail ? `<span style="color:var(--muted);"> (${escapeHtml(a.meta.detail)})</span>` : ''}
+              </div>
+            </div>`).join('')
+        : '<div style="color:var(--muted);font-size:13px;">Belum ada riwayat log.</div>';
+
+      $('detail-content').innerHTML = `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+            <div>
+              <div style="font-family:var(--mono);font-size:22px;font-weight:900;">
+                MO ${escapeHtml(m.move_ord_no)}${m.revision_no > 1 ? ` <span style="color:#fbbf24;font-size:14px;">REV ${m.revision_no}</span>` : ''}
+              </div>
+              <div style="font-size:13px;color:var(--muted);">Di-upload ${formatDateTime(m.uploaded_at)} · Sumber: ${m.source_type.toUpperCase()}</div>
+            </div>
+            <span class="badge st-${m.status}" style="font-size:12.5px;padding:6px 12px;">${escapeHtml(STATUS_LABEL[m.status] || m.status)}</span>
+          </div>
+          <div class="meta-grid">
+            <div class="meta-item"><span>Project No</span><strong style="font-family:var(--mono);color:#60a5fa;">${escapeHtml(m.project_no || '-')}</strong></div>
+            <div class="meta-item"><span>Tanggal MO</span><strong>${formatDate(m.move_ord_date)}</strong></div>
+            <div class="meta-item"><span>Work Center</span><strong>${escapeHtml(m.wrk_center || '-')}</strong></div>
+            <div class="meta-item"><span>Order Type</span><strong>${escapeHtml(m.ord_type || '-')}</strong></div>
+            <div class="meta-item"><span>Trans Type</span><strong>${escapeHtml(m.trans_type || '-')}</strong></div>
+            <div class="meta-item"><span>Created By (Oracle)</span><strong>${escapeHtml(m.created_by_oracle || '-')}</strong></div>
+          </div>
+          ${m.header_description ? `<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:13px;"><span style="color:var(--muted);">Deskripsi:</span> ${escapeHtml(m.header_description)}</div>` : ''}
+        </div>
+
+        <div class="card">
+          <h3 style="margin:0 0 12px;font-size:15px;">Daftar Barang (${activeLines.length} baris)</h3>
+          ${linesHtml}
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
+            <h3 style="margin:0;font-size:15px;">Tanda Tangan Serah Terima (4 Kolom)</h3>
+            <span style="font-size:12px;color:var(--muted);">Izin role kamu: <strong style="color:var(--text);">${role.toUpperCase()}</strong></span>
+          </div>
+          <div class="sig-grid">${sigsHtml}</div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin:0 0 10px;font-size:15px;">Riwayat Audit</h3>
+          ${auditHtml}
+        </div>
+      `;
+    }
+
+    async function logAudit(moId, action, detail = '') {
+      try {
+        await sb.from('move_order_audit_logs').insert({
+          move_order_id: moId,
+          actor_id: currentUser.id,
+          actor_name: currentProfile.full_name,
+          action,
+          meta: detail ? { detail } : {},
+        });
+      } catch (_) {}
+    }
+
+    async function toggleLinePick(lineId, checked) {
+      const { error } = await sb.from('move_order_lines').update({
+        pick_confirmed: checked,
+        pick_confirmed_by: checked ? currentUser.id : null,
+        pick_confirmed_at: checked ? new Date().toISOString() : null,
+      }).eq('id', lineId);
+
+      if (error) { showToast(error.message, true); return; }
+      const ln = activeLines.find((l) => l.id === lineId);
+      await logAudit(activeMo.id, checked ? 'LINE_PICKED' : 'LINE_UNPICKED', ln ? ln.item_code : '');
+      showToast(checked ? 'Barang ditandai siap.' : 'Checklist barang dibuka.');
+      await openMoDetail(activeMo.id, true);
+    }
+
+    async function saveLineNote(lineId, note) {
+      const ln = activeLines.find((l) => l.id === lineId);
+      if (!ln || (ln.handover_notes || '') === note.trim()) return;
+      const { error } = await sb.from('move_order_lines').update({ handover_notes: note.trim() || null }).eq('id', lineId);
+      if (error) { showToast(error.message, true); return; }
+      ln.handover_notes = note.trim() || null;
+      showToast('Catatan barang disimpan.');
+    }
+
+    async function changeMoStatus(newStatus) {
+      if (newStatus === 'cancelled' && !confirm('Batalkan Move Order ini?')) return;
+      const { error } = await sb.from('move_orders').update({ status: newStatus }).eq('id', activeMo.id);
+      if (error) { showToast(error.message, true); return; }
+      await logAudit(activeMo.id, 'STATUS_CHANGED', STATUS_LABEL[newStatus] || newStatus);
+      showToast(`Status diperbarui: ${STATUS_LABEL[newStatus]}`);
+      await openMoDetail(activeMo.id, true);
+    }
+
+    async function toggleSpvRequired() {
+      const next = !activeMo.requires_spv_sign;
+      const { error } = await sb.from('move_orders').update({ requires_spv_sign: next }).eq('id', activeMo.id);
+      if (error) { showToast(error.message, true); return; }
+      await logAudit(activeMo.id, 'SPV_RULE_CHANGED', next ? 'Wajib SPV' : 'SPV Opsional');
+      showToast(next ? 'TTD SPV sekarang WAJIB.' : 'TTD SPV sekarang OPSIONAL.');
+      await openMoDetail(activeMo.id, true);
+    }
+
+    async function reopenMo() {
+      if (!confirm('Buka kembali Move Order ini supaya bisa direvisi?')) return;
+      const { error } = await sb.from('move_orders').update({ status: 'awaiting_spv', completed_at: null }).eq('id', activeMo.id);
+      if (error) { showToast(error.message, true); return; }
+      await logAudit(activeMo.id, 'REOPENED', 'Dibuka kembali oleh SPV');
+      showToast('Move Order dibuka kembali.');
+      await openMoDetail(activeMo.id, true);
+    }
+
+    async function openOriginalPdf() {
+      if (!activeMo?.source_file_path) return;
+      const { data, error } = await sb.storage.from('mo-pdfs').createSignedUrl(activeMo.source_file_path, 300);
+      if (error) { showToast('Gagal membuka PDF asli: ' + error.message, true); return; }
+      window.open(data.signedUrl, '_blank', 'noopener');
+    }
+
+    // =========================================================================
+    // SIGNATURE PAD
+    // =========================================================================
+    function openSigModal(slotKey) {
+      const existing = activeSigs.find((s) => s.slot === slotKey) || null;
+      sigTargetSlot = slotKey;
+      sigExistingId = existing ? existing.id : null;
+      const meta = SLOT_META.find((s) => s.key === slotKey);
+      $('sig-modal-title').textContent = `Tanda Tangan: ${meta.label}`;
+      $('sig-modal-err').classList.add('hidden');
+
+      if (slotKey === 'received_by') {
+        $('sig-name-label').textContent = 'Nama Penerima (User / Requester)';
+        $('sig-signer-name').value = existing?.signer_name || '';
+      } else {
+        $('sig-name-label').textContent = 'Nama Penandatangan';
+        $('sig-signer-name').value = existing?.signer_name || currentProfile.full_name;
+      }
+      $('sig-signer-dept').value = existing?.signer_dept_or_nrp || (slotKey !== 'received_by' ? (currentProfile.nrp || '') : '');
+      $('sig-modal').classList.remove('hidden');
+      requestAnimationFrame(initSigCanvas);
+    }
+
+    function closeSigModal() {
+      $('sig-modal').classList.add('hidden');
+      sigTargetSlot = null;
+      sigExistingId = null;
+    }
+
+    function initSigCanvas() {
+      const canvas = $('sig-canvas');
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(300, Math.round(rect.width * dpr));
+      canvas.height = Math.round(rect.height * dpr);
+      sigCtx = canvas.getContext('2d');
+      sigCtx.scale(dpr, dpr);
+      clearSigCanvas();
+
+      if (!canvas.dataset.bound) {
+        canvas.dataset.bound = '1';
+        const getPos = (e) => {
+          const r = canvas.getBoundingClientRect();
+          return { x: e.clientX - r.left, y: e.clientY - r.top };
+        };
+        canvas.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          canvas.setPointerCapture(e.pointerId);
+          sigDrawing = true;
+          sigHasStroke = true;
+          const p = getPos(e);
+          sigCtx.beginPath();
+          sigCtx.moveTo(p.x, p.y);
+        });
+        canvas.addEventListener('pointermove', (e) => {
+          if (!sigDrawing) return;
+          e.preventDefault();
+          const p = getPos(e);
+          sigCtx.lineTo(p.x, p.y);
+          sigCtx.stroke();
+        });
+        const stop = (e) => {
+          if (!sigDrawing) return;
+          sigDrawing = false;
+          try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+        };
+        canvas.addEventListener('pointerup', stop);
+        canvas.addEventListener('pointercancel', stop);
+      }
+    }
+
+    function clearSigCanvas() {
+      const canvas = $('sig-canvas');
+      if (!sigCtx) return;
+      const r = canvas.getBoundingClientRect();
+      sigCtx.fillStyle = '#ffffff';
+      sigCtx.fillRect(0, 0, r.width + 10, r.height + 10);
+      sigCtx.strokeStyle = '#0f172a';
+      sigCtx.lineWidth = 2.6;
+      sigCtx.lineCap = 'round';
+      sigCtx.lineJoin = 'round';
+      sigHasStroke = false;
+    }
+
+    async function submitSignature() {
+      const name = $('sig-signer-name').value.trim();
+      const dept = $('sig-signer-dept').value.trim();
+      const errBox = $('sig-modal-err');
+      errBox.classList.add('hidden');
+
+      if (!name) {
+        errBox.textContent = 'Nama terang penandatangan wajib diisi.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      if (!sigHasStroke) {
+        errBox.textContent = 'Silakan goreskan tanda tangan di area putih terlebih dahulu.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      const dataUrl = $('sig-canvas').toDataURL('image/png');
+      const btn = $('sig-save-btn');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      try {
+        const payload = {
+          move_order_id: activeMo.id,
+          slot: sigTargetSlot,
+          signed_by_user_id: currentUser.id,
+          signer_role_snapshot: currentProfile.role,
+          signer_name: name,
+          signer_dept_or_nrp: dept || null,
+          signature_data_url: dataUrl,
+          device_info: navigator.userAgent.slice(0, 140),
+        };
+
+        let error;
+        if (sigExistingId) {
+          ({ error } = await sb.from('move_order_signatures').update(payload).eq('id', sigExistingId));
+        } else {
+          ({ error } = await sb.from('move_order_signatures').insert(payload));
+        }
+        if (error) throw error;
+
+        await logAudit(activeMo.id, 'SIGNED', `${sigTargetSlot} oleh ${name}`);
+        closeSigModal();
+        showToast('Tanda tangan berhasil disimpan.');
+        await openMoDetail(activeMo.id, true);
+        await loadMoveOrders(true);
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Simpan Tanda Tangan';
+      }
+    }
+
+    // =========================================================================
+    // CETAK ULANG A4
+    // =========================================================================
+    function printCurrentMo() {
+      if (!activeMo) return;
+      const m = activeMo;
+      const sigMap = {};
+      activeSigs.forEach((s) => { sigMap[s.slot] = s; });
+
+      const rows = activeLines.map((ln) => `
+        <tr>
+          <td class="p-num">${ln.sr_no}</td>
+          <td class="p-num">${ln.op_sq ?? ''}</td>
+          <td>${escapeHtml(ln.job_no || '')}</td>
+          <td style="font-family:monospace;font-weight:bold;">${escapeHtml(ln.item_code)}</td>
+          <td>${escapeHtml(ln.item_desc)}</td>
+          <td>${formatDate(ln.trans_date)}</td>
+          <td style="font-family:monospace;">${escapeHtml(ln.locator || '')}</td>
+          <td>${escapeHtml(ln.uom || '')}</td>
+          <td class="p-num">${ln.req_qty}</td>
+          <td class="p-num">${ln.issued_qty}</td>
+          <td class="p-num">${ln.open_qty}</td>
+        </tr>`).join('');
+
+      const sigCells = SLOT_META.map((slot) => {
+        const s = sigMap[slot.key];
+        return `
+          <td>
+            <div style="font-weight:bold;border-bottom:1px solid #000;padding-bottom:3px;margin-bottom:4px;">${escapeHtml(slot.label)}</div>
+            <div class="p-sig-img">${s ? `<img src="${s.signature_data_url}" />` : ''}</div>
+            <div style="font-size:10px;border-top:1px dotted #666;padding-top:3px;min-height:28px;">
+              ${s ? `<strong>${escapeHtml(s.signer_name)}</strong>${s.signer_dept_or_nrp ? `<br>${escapeHtml(s.signer_dept_or_nrp)}` : ''}<br>${formatDateTime(s.signed_at)} (${s.signer_role_snapshot.toUpperCase()})` : '&nbsp;'}
+            </div>
+          </td>`;
+      }).join('');
+
+      $('print-area').innerHTML = `
+        <div class="p-header">
+          <div>
+            <div class="p-title">MOVE ORDER PICK SLIP — DIGITAL HANDOVER</div>
+            <div>Status: <strong>${escapeHtml(STATUS_LABEL[m.status] || m.status)}</strong></div>
+          </div>
+          <div style="text-align:right;">
+            <div><strong>Move Ord No:</strong> ${escapeHtml(m.move_ord_no)}${m.revision_no > 1 ? ` (Rev ${m.revision_no})` : ''}</div>
+            <div><strong>Date:</strong> ${formatDate(m.move_ord_date)}</div>
+          </div>
+        </div>
+        <table class="p-meta">
+          <tr>
+            <td style="width:16%;"><strong>Project No</strong></td><td style="width:34%;">: ${escapeHtml(m.project_no || '-')}</td>
+            <td style="width:16%;"><strong>Order Type</strong></td><td style="width:34%;">: ${escapeHtml(m.ord_type || '-')}</td>
+          </tr>
+          <tr>
+            <td><strong>Work Center</strong></td><td>: ${escapeHtml(m.wrk_center || '-')}</td>
+            <td><strong>Trans Type</strong></td><td>: ${escapeHtml(m.trans_type || '-')}</td>
+          </tr>
+          <tr>
+            <td><strong>Created By</strong></td><td>: ${escapeHtml(m.created_by_oracle || '-')}</td>
+            <td><strong>Description</strong></td><td>: ${escapeHtml(m.header_description || '-')}</td>
+          </tr>
+        </table>
+        <table class="p-table">
+          <thead>
+            <tr>
+              <th>Sr</th><th>Op</th><th>Job No</th><th>Item</th><th>Description</th>
+              <th>Trans Date</th><th>Locator</th><th>Uom</th><th>Req</th><th>Issued</th><th>Open</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <table class="p-sig-table"><tr>${sigCells}</tr></table>
+        <div class="p-foot">
+          <span>Dicetak dari Move Order Digital Handover oleh ${escapeHtml(currentProfile.full_name)}</span>
+          <span>${formatDateTime(new Date().toISOString())}</span>
+        </div>`;
+
+      window.print();
+    }
+
+    // =========================================================================
+    // UPLOAD & PARSER ORACLE
+    // =========================================================================
+    function setUploadMode(mode) {
+      uploadMode = mode;
+      $('mode-pdf-btn').classList.toggle('active', mode === 'pdf');
+      $('mode-text-btn').classList.toggle('active', mode === 'text');
+      $('upload-pdf-box').classList.toggle('hidden', mode !== 'pdf');
+      $('upload-text-box').classList.toggle('hidden', mode !== 'text');
+      $('parse-err').classList.add('hidden');
+    }
+
+    $('pdf-file-input').addEventListener('change', (e) => {
+      selectedPdfFile = e.target.files?.[0] || null;
+      $('pdf-file-info').textContent = selectedPdfFile
+        ? `File dipilih: ${selectedPdfFile.name} (${Math.round(selectedPdfFile.size / 1024)} KB)`
+        : '';
+    });
+
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const fullYear = (yy) => (yy.length === 4 ? yy : Number(yy) >= 50 ? `19${yy}` : `20${yy}`);
+
+    function parseOracleMonDate(str) {
+      const m = String(str || '').trim().match(/^(\d{1,2})-([A-Za-z]{3})-(\d{2,4})$/);
+      if (!m) return null;
+      const mon = MONTHS[m[2].toUpperCase()];
+      return mon ? `${fullYear(m[3])}-${mon}-${pad2(m[1])}` : null;
+    }
+
+    function parseSlashDmyDate(str) {
+      const m = String(str || '').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+      if (!m) return null;
+      return `${fullYear(m[3])}-${pad2(m[2])}-${pad2(m[1])}`;
+    }
+
+    function parseQty(str) {
+      const num = Number(String(str || '').replace(/,/g, '').trim());
+      return Number.isFinite(num) ? num : 0;
+    }
+
+    async function extractGridTextFromPdf(arrayBuffer) {
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      const allPages = [];
+      for (let p = 1; p <= pdf.numPages; p++) {
+        const page = await pdf.getPage(p);
+        const content = await page.getTextContent();
+        const items = content.items.filter((it) => it.str && it.str.length > 0);
+        if (!items.length) continue;
+
+        const ratios = items
+          .filter((it) => it.str.trim().length >= 5 && it.width > 0)
+          .map((it) => it.width / it.str.length)
+          .sort((a, b) => a - b);
+        const charWidth = ratios.length ? ratios[Math.floor(ratios.length / 2)] : 4.8;
+
+        const rows = [];
+        for (const it of items) {
+          const x = it.transform[4], y = it.transform[5];
+          let row = rows.find((r) => Math.abs(r.y - y) <= 3);
+          if (!row) { row = { y, chunks: [] }; rows.push(row); }
+          row.chunks.push({ x, str: it.str });
+        }
+        rows.sort((a, b) => b.y - a.y);
+        const minX = Math.min(...items.map((it) => it.transform[4]));
+
+        const pageLines = rows.map((row) => {
+          row.chunks.sort((a, b) => a.x - b.x);
+          let line = '';
+          for (const ch of row.chunks) {
+            const targetCol = Math.max(0, Math.round((ch.x - minX) / charWidth));
+            if (line.length < targetCol) line += ' '.repeat(targetCol - line.length);
+            else if (line.length > targetCol && line.length > 0 && !line.endsWith(' ')) line += ' ';
+            line += ch.str;
+          }
+          return line.replace(/\s+$/, '');
+        });
+        allPages.push(pageLines.join('\n'));
+      }
+      return allPages.join('\n');
+    }
+
+    function stripBrowserNoise(rawText) {
+      return rawText.replace(/\r\n?/g, '\n').split('\n').filter((line) => {
+        const t = line.trim();
+        if (/OA_CGI\/FNDWRR\.exe/i.test(t)) return false;
+        if (/^\d{1,2}\/\d{1,2}\/\d{2,4},\s+\d{1,2}:\d{2}\s*(AM|PM)/i.test(t)) return false;
+        if (/^\d+\s*\/\s*\d+$/.test(t)) return false;
+        return true;
+      });
+    }
+
+    function splitPageBlocks(lines) {
+      const blocks = [];
+      let current = [];
+      for (const line of lines) {
+        if (/MOVE ORDER PICK SLIP/i.test(line) && current.some((l) => l.trim())) {
+          blocks.push(current);
+          current = [line];
+        } else {
+          current.push(line);
+        }
+      }
+      if (current.some((l) => l.trim())) blocks.push(current);
+      return blocks;
+    }
+
+    function snapToSpace(line, idx, maxOffset = 6) {
+      if (idx <= 0 || idx >= line.length) return Math.max(0, idx);
+      if (line[idx] === ' ' || line[idx - 1] === ' ') return idx;
+      for (let d = 1; d <= maxOffset; d++) {
+        if (idx - d >= 0 && line[idx - d] === ' ') return idx - d;
+        if (idx + d < line.length && line[idx + d] === ' ') return idx + d;
+      }
+      return idx;
+    }
+
+    function detectColumns(h1) {
+      const pos = (re) => { const m = re.exec(h1); return m ? m.index : -1; };
+      return {
+        sr: Math.max(0, pos(/\bSr\b/i)),
+        op: pos(/\bOp\b/i),
+        job: pos(/\bJob\b/i),
+        item: pos(/\bItem\b/i),
+        desc: pos(/\bDesc\b/i),
+        transDate: pos(/\bTrans\s*Date\b|\bTrans\b/i),
+        uom: pos(/\bUom\b/i),
+        req: pos(/\bReq\b/i),
+        issued: pos(/\bIssued\b/i),
+        open: pos(/\bOpen\b/i),
+      };
+    }
+
+    function parseRightQuantities(rightText) {
+      const tokens = rightText.trim().split(/\s+/);
+      if (tokens.length < 3) return null;
+      const open_qty = parseQty(tokens.pop());
+      const issued_qty = parseQty(tokens.pop());
+      const req_qty = parseQty(tokens.pop());
+      const uom = tokens.length ? tokens.pop() : null;
+      const maybeDate = tokens.join(' ').trim();
+      const trans_date = parseSlashDmyDate(maybeDate) || parseOracleMonDate(maybeDate);
+      return { trans_date, uom, req_qty, issued_qty, open_qty };
+    }
+
+    function parseMoveOrderPickSlips(rawText) {
+      const cleanLines = stripBrowserNoise(rawText);
+      const pageBlocks = splitPageBlocks(cleanLines);
+      const orderMap = new Map();
+
+      for (const block of pageBlocks) {
+        const sepIdx = [];
+        block.forEach((line, i) => { if (/^\s*-{10,}\s*$/.test(line)) sepIdx.push(i); });
+        if (sepIdx.length < 3) continue;
+
+        const hdrText = block.slice(0, sepIdx[0]).join('\n');
+        const pick = (re) => { const m = re.exec(hdrText); return m ? (m[1].trim() || null) : null; };
+        const dtStr = pick(/Move\s+Ord\s+Dt\s*:\s*([0-9]{1,2}-[A-Za-z]{3}-[0-9]{2,4})/i)
+          || pick(/\bDate\s*:\s*([0-9]{1,2}-[A-Za-z]{3}-[0-9]{2,4})/i);
+
+        const header = {
+          move_ord_no: pick(/Move\s+Ord\s+No\s*:\s*([A-Za-z0-9-]+)/i),
+          move_ord_date: parseOracleMonDate(dtStr),
+          project_no: pick(/Project\s+No\s*:\s*([^\n]+?)(?:\s{2,}|$)/i),
+          wrk_center: pick(/Wrk\s+Center\s*:\s*([^\n]*)/i),
+          ord_type: pick(/Ord\s+Type\s*:\s*(.+?)(?=\s{2,}Trans\s+Type\s*:|\n|$)/i),
+          trans_type: pick(/Trans\s+Type\s*:\s*([^\n]+?)(?:\s{2,}|$)/i),
+        };
+        if (!header.move_ord_no) continue;
+
+        const tableHdr = block.slice(sepIdx[0] + 1, sepIdx[1]);
+        const h1 = tableHdr.find((l) => /\bItem\b/i.test(l) && /\bDesc\b/i.test(l));
+        if (!h1) continue;
+        const cols = detectColumns(h1);
+
+        const bodyLines = block.slice(sepIdx[1] + 1, sepIdx[2]);
+        const footerLines = block.slice(sepIdx[2] + 1);
+
+        let descHdr = null, createdBy = null;
+        for (const fl of footerLines) {
+          const dm = fl.match(/Description\s*:\s*(.*)$/i);
+          if (dm && dm[1].trim()) descHdr = dm[1].trim();
+          const cm = fl.match(/Created\s+By\s*:\s*(.*)$/i);
+          if (cm && cm[1].trim()) createdBy = cm[1].trim();
+        }
+
+        const parsedLines = [];
+        let cur = null;
+
+        for (const line of bodyLines) {
+          if (!line.trim()) continue;
+          const firstNonSpace = line.search(/\S/);
+          const startsWithSr = firstNonSpace <= cols.sr + 4 && /^\s*\d+\s+/.test(line);
+          const rightAt = cols.transDate > 0 ? snapToSpace(line, cols.transDate - 1) : -1;
+          const rightInfo = (startsWithSr && rightAt >= 0) ? parseRightQuantities(line.slice(rightAt)) : null;
+
+          if (startsWithSr && rightInfo) {
+            if (cur) parsedLines.push(cur);
+            const slice = (a, b) => {
+              if (a < 0 || b <= a) return null;
+              const sa = snapToSpace(line, a);
+              const sb = snapToSpace(line, b);
+              return line.slice(sa, sb).trim() || null;
+            };
+            const opStr = slice(cols.op, cols.job);
+            cur = {
+              sr_no: Number(slice(cols.sr, cols.op)),
+              op_sq: opStr ? Number(opStr) : null,
+              job_no: slice(cols.job, cols.item),
+              item_code: slice(cols.item, cols.desc) || '',
+              item_desc: (line.slice(snapToSpace(line, cols.desc), rightAt).trim() || '').replace(/\s+/g, ' '),
+              trans_date: rightInfo.trans_date,
+              locator: null,
+              uom: rightInfo.uom,
+              req_qty: rightInfo.req_qty,
+              issued_qty: rightInfo.issued_qty,
+              open_qty: rightInfo.open_qty,
+              parse_warning: null,
+            };
+          } else if (cur) {
+            const descStart = snapToSpace(line, Math.max(0, cols.desc - 1));
+            const splitAt = snapToSpace(line, Math.max(descStart, cols.transDate - 1));
+            const locEnd = cols.req > 0 ? snapToSpace(line, cols.req - 1) : line.length;
+            const dCont = line.slice(descStart, splitAt).trim();
+            const lCont = line.slice(splitAt, locEnd).trim();
+            if (dCont) cur.item_desc = `${cur.item_desc} ${dCont}`.trim();
+            if (lCont) cur.locator = cur.locator ? `${cur.locator} ${lCont}` : lCont;
+          }
+        }
+        if (cur) parsedLines.push(cur);
+
+        for (const r of parsedLines) {
+          if (Math.abs((r.req_qty - r.issued_qty) - r.open_qty) > 0.001) {
+            r.parse_warning = `Cek Qty: Req (${r.req_qty}) - Issued (${r.issued_qty}) ≠ Open (${r.open_qty})`;
+          }
+        }
+
+        if (!orderMap.has(header.move_ord_no)) {
+          orderMap.set(header.move_ord_no, {
+            ...header, header_description: descHdr, created_by_oracle: createdBy, lines: [],
+          });
+        }
+        const t = orderMap.get(header.move_ord_no);
+        t.lines.push(...parsedLines);
+        if (descHdr) t.header_description = descHdr;
+        if (createdBy) t.created_by_oracle = createdBy;
+      }
+
+      return Array.from(orderMap.values());
+    }
+
+    async function handleParse() {
+      const errBox = $('parse-err');
+      errBox.classList.add('hidden');
+      $('preview-container').innerHTML = '';
+      parsedDrafts = [];
+
+      const btn = $('parse-btn');
+      btn.disabled = true;
+      btn.textContent = 'Membaca...';
+
+      try {
+        if (uploadMode === 'pdf') {
+          if (!selectedPdfFile) throw new Error('Pilih file PDF terlebih dahulu.');
+          const buf = await selectedPdfFile.arrayBuffer();
+          parsedRawText = await extractGridTextFromPdf(buf);
+        } else {
+          parsedRawText = $('raw-text-input').value;
+          if (!parsedRawText.trim()) throw new Error('Paste teks MOVE ORDER PICK SLIP terlebih dahulu.');
+        }
+
+        if (!parsedRawText.trim()) {
+          throw new Error('Tidak ada teks digital terbaca. Pastikan file hasil "Save as PDF" dari browser Oracle, bukan hasil scan/foto.');
+        }
+
+        parsedHash = await sha256Hex(parsedRawText);
+        parsedDrafts = parseMoveOrderPickSlips(parsedRawText);
+
+        if (!parsedDrafts.length) {
+          throw new Error('Format MOVE ORDER PICK SLIP tidak terdeteksi. Coba mode Copy-Paste teks mentah dari halaman Oracle.');
+        }
+
+        const { data: dup } = await sb
+          .from('move_orders')
+          .select('move_ord_no, revision_no')
+          .eq('source_hash', parsedHash)
+          .maybeSingle();
+
+        if (dup) {
+          throw new Error(`Dokumen ini persis sama dengan MO ${dup.move_ord_no} (Rev ${dup.revision_no}) yang sudah ada di sistem.`);
+        }
+
+        renderParsePreview();
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Parse & Preview Data';
+      }
+    }
+
+    function renderParsePreview() {
+      $('preview-container').innerHTML = parsedDrafts.map((mo, mi) => `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <h3 style="margin:0;font-size:15.5px;">Preview #${mi + 1}: MO ${escapeHtml(mo.move_ord_no)} (${mo.lines.length} baris)</h3>
+            <span class="badge st-ready_for_handover">Siap Publish</span>
+          </div>
+          <div class="meta-grid" style="margin-bottom:12px;">
+            <div class="field" style="margin:0;"><label>Move Ord No</label><input type="text" value="${escapeHtml(mo.move_ord_no)}" onchange="parsedDrafts[${mi}].move_ord_no=this.value.trim()" /></div>
+            <div class="field" style="margin:0;"><label>Tanggal MO</label><input type="date" value="${escapeHtml(mo.move_ord_date || '')}" onchange="parsedDrafts[${mi}].move_ord_date=this.value||null" /></div>
+            <div class="field" style="margin:0;"><label>Project No</label><input type="text" value="${escapeHtml(mo.project_no || '')}" onchange="parsedDrafts[${mi}].project_no=this.value.trim()||null" /></div>
+            <div class="field" style="margin:0;"><label>Order Type</label><input type="text" value="${escapeHtml(mo.ord_type || '')}" onchange="parsedDrafts[${mi}].ord_type=this.value.trim()||null" /></div>
+            <div class="field" style="margin:0;"><label>Trans Type</label><input type="text" value="${escapeHtml(mo.trans_type || '')}" onchange="parsedDrafts[${mi}].trans_type=this.value.trim()||null" /></div>
+            <div class="field" style="margin:0;"><label>Created By (Oracle)</label><input type="text" value="${escapeHtml(mo.created_by_oracle || '')}" onchange="parsedDrafts[${mi}].created_by_oracle=this.value.trim()||null" /></div>
+          </div>
+          <div class="field"><label>Description Header</label><input type="text" value="${escapeHtml(mo.header_description || '')}" onchange="parsedDrafts[${mi}].header_description=this.value.trim()||null" /></div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Sr</th><th>Job</th><th>Item</th><th>Deskripsi</th><th>Tgl Trans</th><th>Locator</th><th>Uom</th><th>Req</th><th>Issued</th><th>Open</th></tr></thead>
+              <tbody>
+                ${mo.lines.map((ln, li) => `
+                  <tr>
+                    <td>${ln.sr_no}</td>
+                    <td><input type="text" style="min-width:95px;padding:4px 6px;min-height:30px;" value="${escapeHtml(ln.job_no || '')}" onchange="parsedDrafts[${mi}].lines[${li}].job_no=this.value.trim()||null" /></td>
+                    <td><input type="text" style="min-width:110px;padding:4px 6px;min-height:30px;font-family:var(--mono);" value="${escapeHtml(ln.item_code)}" onchange="parsedDrafts[${mi}].lines[${li}].item_code=this.value.trim()" /></td>
+                    <td><input type="text" style="min-width:210px;padding:4px 6px;min-height:30px;" value="${escapeHtml(ln.item_desc)}" onchange="parsedDrafts[${mi}].lines[${li}].item_desc=this.value.trim()" />
+                      ${ln.parse_warning ? `<div style="color:#fbbf24;font-size:11px;">⚠ ${escapeHtml(ln.parse_warning)}</div>` : ''}
+                    </td>
+                    <td>${formatDate(ln.trans_date)}</td>
+                    <td><input type="text" style="min-width:95px;padding:4px 6px;min-height:30px;font-family:var(--mono);" value="${escapeHtml(ln.locator || '')}" onchange="parsedDrafts[${mi}].lines[${li}].locator=this.value.trim()||null" /></td>
+                    <td>${escapeHtml(ln.uom || '')}</td>
+                    <td><input type="number" step="any" style="width:65px;padding:4px 6px;min-height:30px;" value="${ln.req_qty}" onchange="parsedDrafts[${mi}].lines[${li}].req_qty=Number(this.value)" /></td>
+                    <td><input type="number" step="any" style="width:65px;padding:4px 6px;min-height:30px;" value="${ln.issued_qty}" onchange="parsedDrafts[${mi}].lines[${li}].issued_qty=Number(this.value)" /></td>
+                    <td><input type="number" step="any" style="width:65px;padding:4px 6px;min-height:30px;" value="${ln.open_qty}" onchange="parsedDrafts[${mi}].lines[${li}].open_qty=Number(this.value)" /></td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+          <div style="display:flex;justify-content:flex-end;margin-top:12px;">
+            <button class="btn btn-emerald" id="publish-btn-${mi}" onclick="publishMo(${mi})">Publish ke Antrean Storekeeper</button>
+          </div>
+        </div>`).join('');
+    }
+
+    async function publishMo(idx) {
+      const mo = parsedDrafts[idx];
+      if (!mo || !mo.move_ord_no || !mo.lines.length) {
+        showToast('Nomor MO dan minimal 1 baris item wajib ada.', true);
+        return;
+      }
+
+      const btn = $(`publish-btn-${idx}`);
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      try {
+        const { data: existing } = await sb
+          .from('move_orders')
+          .select('revision_no')
+          .eq('move_ord_no', mo.move_ord_no)
+          .order('revision_no', { ascending: false })
+          .limit(1);
+
+        let rev = 1;
+        if (existing && existing.length) {
+          rev = existing[0].revision_no + 1;
+          const ok = confirm(`Move Order ${mo.move_ord_no} sudah ada (Rev ${existing[0].revision_no}). Simpan sebagai Revisi ${rev}?`);
+          if (!ok) { btn.disabled = false; btn.textContent = 'Publish ke Antrean Storekeeper'; return; }
+        }
+
+        let pdfPath = null;
+        if (uploadMode === 'pdf' && selectedPdfFile) {
+          const safeNo = mo.move_ord_no.replace(/[^A-Za-z0-9_-]/g, '');
+          pdfPath = `${new Date().getFullYear()}/${safeNo}_rev${rev}_${Date.now()}.pdf`;
+          const { error: upErr } = await sb.storage.from('mo-pdfs').upload(pdfPath, selectedPdfFile, {
+            contentType: 'application/pdf', upsert: false,
+          });
+          if (upErr) throw upErr;
+        }
+
+        const hashForRow = parsedDrafts.length > 1
+          ? await sha256Hex(`${parsedHash}:${mo.move_ord_no}`)
+          : parsedHash;
+
+        const { data: insertedMo, error: moErr } = await sb
+          .from('move_orders')
+          .insert({
+            move_ord_no: mo.move_ord_no,
+            revision_no: rev,
+            move_ord_date: mo.move_ord_date,
+            ord_type: mo.ord_type,
+            project_no: mo.project_no,
+            wrk_center: mo.wrk_center,
+            trans_type: mo.trans_type,
+            header_description: mo.header_description,
+            created_by_oracle: mo.created_by_oracle,
+            source_type: uploadMode,
+            source_file_path: pdfPath,
+            source_raw_text: parsedRawText,
+            source_hash: hashForRow,
+            requires_spv_sign: $('req-spv-checkbox').checked,
+            uploaded_by: currentUser.id,
+          })
+          .select()
+          .single();
+
+        if (moErr) throw moErr;
+
+        const linesPayload = mo.lines.map((ln, i) => ({
+          move_order_id: insertedMo.id,
+          sr_no: ln.sr_no || i + 1,
+          op_sq: ln.op_sq,
+          job_no: ln.job_no,
+          item_code: ln.item_code || '-',
+          item_desc: ln.item_desc || '-',
+          trans_date: ln.trans_date,
+          locator: ln.locator,
+          uom: ln.uom,
+          req_qty: ln.req_qty,
+          issued_qty: ln.issued_qty,
+          open_qty: ln.open_qty,
+          parse_warning: ln.parse_warning,
+        }));
+
+        const { error: lnErr } = await sb.from('move_order_lines').insert(linesPayload);
+        if (lnErr) throw lnErr;
+
+        await logAudit(insertedMo.id, 'UPLOADED', `Rev ${rev}, ${linesPayload.length} item (${uploadMode.toUpperCase()})`);
+        showToast(`MO ${mo.move_ord_no} berhasil masuk antrean!`);
+
+        $('raw-text-input').value = '';
+        $('pdf-file-input').value = '';
+        $('pdf-file-info').textContent = '';
+        selectedPdfFile = null;
+        $('preview-container').innerHTML = '';
+
+        await loadMoveOrders(true);
+        await openMoDetail(insertedMo.id);
+      } catch (err) {
+        showToast('Gagal menyimpan MO: ' + err.message, true);
+        btn.disabled = false;
+        btn.textContent = 'Publish ke Antrean Storekeeper';
+      }
+    }
+
+    // =========================================================================
+    // MANAJEMEN USER & KONFIRMASI ADMIN / SPV
+    // =========================================================================
+    function buildRoleOptions(selected, allowSpv) {
+      const roles = allowSpv ? ['storekeeper', 'admin', 'spv'] : ['storekeeper', 'admin'];
+      return roles.map((r) => `<option value="${r}" ${selected === r ? 'selected' : ''}>${r}</option>`).join('');
+    }
+
+    async function loadUsers() {
+      const { data, error } = await sb.from('profiles').select('*').order('created_at', { ascending: false });
+      if (error) { showToast(error.message, true); return; }
+
+      const isSpv = currentProfile.role === 'spv';
+      const pending = (data || []).filter((u) => u.approval_status === 'pending');
+
+      const badge = $('pending-badge');
+      if (pending.length > 0) {
+        badge.textContent = pending.length;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      const pBox = $('pending-users-box');
+      if (!pending.length) {
+        pBox.innerHTML = `<div style="color:var(--muted);font-size:13px;">Tidak ada akun baru yang menunggu konfirmasi saat ini.</div>`;
+      } else {
+        pBox.innerHTML = pending.map((u) => {
+          const defaultRole = (!isSpv && u.requested_role === 'spv') ? 'admin' : u.requested_role;
+          return `
+            <div class="pending-card">
+              <div>
+                <div style="font-weight:800;font-size:14.5px;">${escapeHtml(u.full_name)} ${u.nrp ? `<span class="tag">${escapeHtml(u.nrp)}</span>` : ''}</div>
+                <div style="font-size:12.5px;color:var(--muted);">${escapeHtml(u.email || '-')} · Daftar: ${formatDateTime(u.created_at)}</div>
+                <div style="font-size:12px;margin-top:4px;">Role diajukan: <span class="badge role-${u.requested_role}">${u.requested_role}</span>
+                  ${(!isSpv && u.requested_role === 'spv') ? '<span style="color:#fbbf24;font-size:11.5px;margin-left:6px;">(Pemberian role SPV hanya oleh SPV)</span>' : ''}
+                </div>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                <select id="p-role-${u.id}" style="width:auto;min-width:130px;min-height:36px;padding:4px 8px;">
+                  ${buildRoleOptions(defaultRole, isSpv)}
+                </select>
+                <button class="btn btn-sm btn-emerald" onclick="confirmPendingUser('${u.id}')">Setujui</button>
+                <button class="btn btn-sm btn-danger" onclick="rejectPendingUser('${u.id}')">Tolak</button>
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      $('users-tbody').innerHTML = (data || []).map((u) => {
+        const lockedBySpvRule = !isSpv && u.role === 'spv';
+        return `
+          <tr>
+            <td><input id="u-name-${u.id}" type="text" value="${escapeHtml(u.full_name)}" ${lockedBySpvRule ? 'disabled' : ''} style="min-width:150px;min-height:34px;padding:4px 8px;" /></td>
+            <td style="font-size:12.5px;color:var(--muted);">${escapeHtml(u.email || '-')}</td>
+            <td><input id="u-nrp-${u.id}" type="text" value="${escapeHtml(u.nrp || '')}" ${lockedBySpvRule ? 'disabled' : ''} style="width:95px;min-height:34px;padding:4px 8px;" /></td>
+            <td>
+              <select id="u-role-${u.id}" ${lockedBySpvRule ? 'disabled' : ''} style="min-width:120px;min-height:34px;padding:4px 8px;">
+                ${lockedBySpvRule ? `<option value="spv" selected>spv</option>` : buildRoleOptions(u.role, isSpv)}
+              </select>
+            </td>
+            <td>
+              <select id="u-appr-${u.id}" ${lockedBySpvRule ? 'disabled' : ''} style="min-width:110px;min-height:34px;padding:4px 8px;">
+                <option value="pending" ${u.approval_status === 'pending' ? 'selected' : ''}>pending</option>
+                <option value="approved" ${u.approval_status === 'approved' ? 'selected' : ''}>approved</option>
+                <option value="rejected" ${u.approval_status === 'rejected' ? 'selected' : ''}>rejected</option>
+              </select>
+            </td>
+            <td>
+              <select id="u-active-${u.id}" ${lockedBySpvRule ? 'disabled' : ''} style="min-width:95px;min-height:34px;padding:4px 8px;">
+                <option value="true" ${u.is_active ? 'selected' : ''}>Aktif</option>
+                <option value="false" ${!u.is_active ? 'selected' : ''}>Nonaktif</option>
+              </select>
+            </td>
+            <td>${lockedBySpvRule ? '<span style="font-size:11.5px;color:var(--muted);">Khusus SPV</span>' : `<button class="btn btn-sm btn-primary" onclick="saveUserRow('${u.id}')">Simpan</button>`}</td>
+          </tr>`;
+      }).join('');
+    }
+
+    async function confirmPendingUser(uid) {
+      const assignedRole = $(`p-role-${uid}`).value;
+      const { error } = await sb.from('profiles').update({
+        role: assignedRole,
+        approval_status: 'approved',
+        is_active: true,
+      }).eq('id', uid);
+      if (error) { showToast(error.message, true); return; }
+      showToast(`Akun berhasil disetujui sebagai ${assignedRole.toUpperCase()}.`);
+      await loadUsers();
+    }
+
+    async function rejectPendingUser(uid) {
+      if (!confirm('Tolak pendaftaran akun ini?')) return;
+      const { error } = await sb.from('profiles').update({
+        approval_status: 'rejected',
+        is_active: false,
+      }).eq('id', uid);
+      if (error) { showToast(error.message, true); return; }
+      showToast('Pendaftaran akun ditolak.');
+      await loadUsers();
+    }
+
+    async function saveUserRow(uid) {
+      const payload = {
+        full_name: $(`u-name-${uid}`).value.trim(),
+        nrp: $(`u-nrp-${uid}`).value.trim() || null,
+        role: $(`u-role-${uid}`).value,
+        approval_status: $(`u-appr-${uid}`).value,
+        is_active: $(`u-active-${uid}`).value === 'true',
+      };
+      const { error } = await sb.from('profiles').update(payload).eq('id', uid);
+      if (error) { showToast(error.message, true); return; }
+      showToast('Profil user berhasil diperbarui.');
+      if (uid === currentUser.id) {
+        currentProfile = { ...currentProfile, ...payload };
+        $('hdr-user-name').textContent = payload.full_name;
+      }
+      await loadUsers();
+    }
+
+    boot();
+  </script>
+</body>
+</html>
