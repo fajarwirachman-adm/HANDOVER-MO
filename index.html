@@ -89,15 +89,9 @@
       padding: 4px 9px; border-radius: 7px; font-size: 12px; font-weight: 700;
       word-break: break-word; width: fit-content; max-width: 100%;
     }
-    .sk-pill {
-      background: rgba(6,182,212,0.14); border: 1px solid rgba(6,182,212,0.4); color: #67e8f9;
-    }
-    .target-pill {
-      background: rgba(245,158,11,0.14); border: 1px solid rgba(245,158,11,0.4); color: #fde68a;
-    }
-    .sk-pill.empty, .target-pill.empty {
-      background: rgba(148,163,184,0.1); border-color: var(--border); color: var(--muted); font-weight: 500;
-    }
+    .sk-pill { background: rgba(6,182,212,0.14); border: 1px solid rgba(6,182,212,0.4); color: #67e8f9; }
+    .target-pill { background: rgba(245,158,11,0.14); border: 1px solid rgba(245,158,11,0.4); color: #fde68a; }
+    .sk-pill.empty, .target-pill.empty { background: rgba(148,163,184,0.1); border-color: var(--border); color: var(--muted); font-weight: 500; }
 
     .pill-count {
       display: inline-flex; align-items: center; justify-content: center;
@@ -166,7 +160,7 @@
     .kpi-val { font-size: 26px; font-weight: 800; margin-top: 4px; font-family: var(--mono); }
 
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; }
-    .filter-bar { display: grid; grid-template-columns: 1.7fr 1fr 1fr 1fr auto; gap: 10px; align-items: end; }
+    .filter-bar { display: grid; grid-template-columns: 1.7fr 1fr 1fr 1fr auto auto; gap: 10px; align-items: end; }
 
     .mo-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; }
     .mo-card {
@@ -185,7 +179,6 @@
     }
     .sig-dot.done { background: var(--emerald-bg); border-color: rgba(16,185,129,0.4); color: #34d399; }
 
-    /* Assignment & Target Banner in Detail */
     .target-banner {
       background: rgba(245,158,11,0.09); border: 1px solid rgba(245,158,11,0.38);
       border-radius: 10px; padding: 12px 13px; margin-bottom: 14px;
@@ -198,7 +191,6 @@
       padding: 10px;
     }
 
-    /* Checklist Progress Bar */
     .prog-track { width: 100%; height: 8px; background: #0f172a; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); margin-bottom: 12px; }
     .prog-fill { height: 100%; background: var(--emerald); transition: width 0.2s ease; }
 
@@ -221,7 +213,6 @@
     .meta-item span { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; }
     .meta-item strong { font-size: 13.5px; font-weight: 700; word-break: break-word; }
 
-    /* Multi-file list */
     .file-list { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; text-align: left; }
     .file-chip {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -234,7 +225,6 @@
       border-radius: 12px; padding: 14px; margin-bottom: 14px;
     }
 
-    /* Live PDF Preview */
     .pdf-preview-wrap {
       background: #1e293b; border: 1px solid var(--border); border-radius: 10px;
       padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 12px;
@@ -245,7 +235,7 @@
       background: #fff; box-shadow: 0 8px 24px rgba(0,0,0,0.45);
     }
     .offset-panel {
-      display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: 10px; align-items: end;
+      display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 10px; align-items: end;
       background: #0f172a; border: 1px solid var(--border); border-radius: 10px;
       padding: 12px; margin-bottom: 12px;
     }
@@ -295,9 +285,11 @@
       box-shadow: 0 12px 30px rgba(0,0,0,0.45);
     }
 
+    @media (max-width: 960px) {
+      .filter-bar { grid-template-columns: 1fr 1fr; }
+    }
     @media (max-width: 820px) {
       .kpi-grid { grid-template-columns: repeat(2, 1fr); }
-      .filter-bar { grid-template-columns: 1fr 1fr; }
       .meta-grid { grid-template-columns: repeat(2, 1fr); }
       .assign-grid { grid-template-columns: 1fr; }
       .sig-grid { grid-template-columns: 1fr; }
@@ -473,6 +465,7 @@
               <input id="f-date" type="date" onchange="renderMoList()" />
             </div>
             <button class="btn" onclick="loadMoveOrders()">Refresh</button>
+            <button class="btn btn-emerald" type="button" onclick="exportAllTransactionsExcel()">Export Excel</button>
           </div>
         </div>
 
@@ -557,7 +550,7 @@
     </main>
   </div>
 
-  <!-- 4. MODAL SIGNATURE PAD (NAMA MANUAL DARI KEYBOARD, KOSONG DEFAULT) -->
+  <!-- 4. MODAL SIGNATURE PAD -->
   <div id="sig-modal" class="modal-backdrop hidden">
     <div class="modal">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
@@ -586,9 +579,7 @@
     </div>
   </div>
 
-  <!-- Global Datalist Saran Nama Storekeeper dari Akun Terdaftar -->
   <datalist id="storekeeper-datalist"></datalist>
-
   <div id="toast" class="hidden"></div>
 
   <script>
@@ -634,13 +625,11 @@
     let activeSigs = [];
     let activeAudits = [];
 
-    // Multi-PDF Upload State
     let selectedPdfFiles = [];
     let parsedDrafts = [];
     let realtimeChannel = null;
     let refreshTimer = null;
 
-    // Live PDF Stamp State
     let cachedPdfPath = null;
     let cachedPdfBytes = null;
     let stampedPdfBlob = null;
@@ -649,7 +638,6 @@
     let showOffsetPanel = false;
     let pdfLibPromise = null;
 
-    // Signature Canvas State
     let sigTargetSlot = null;
     let sigExistingId = null;
     let sigDrawing = false;
@@ -709,9 +697,10 @@
           x: Number.isFinite(raw.x) ? raw.x : 0,
           y: Number.isFinite(raw.y) ? raw.y : 0,
           scale: Number.isFinite(raw.scale) && raw.scale > 0.4 ? raw.scale : 1,
+          showChecks: raw.showChecks !== false,
         };
       } catch (_) {
-        return { x: 0, y: 0, scale: 1 };
+        return { x: 0, y: 0, scale: 1, showChecks: true };
       }
     }
 
@@ -741,6 +730,176 @@
         h2 = Math.imul(h2 ^ bytes[i], 1597334677);
       }
       return (Math.abs(h1).toString(16).padStart(8,'0') + Math.abs(h2).toString(16).padStart(8,'0')).repeat(4);
+    }
+
+    // =========================================================================
+    // EXPORT EXCEL / CSV TRANSAKSI LENGKAP
+    // =========================================================================
+    function csvCell(v) {
+      const s = String(v ?? '').replace(/\r?\n/g, ' ').replace(/"/g, '""');
+      return `"${s}"`;
+    }
+
+    function downloadCsvExcel(filename, headers, rows) {
+      const lines = [
+        headers.map(csvCell).join(','),
+        ...rows.map((r) => r.map(csvCell).join(',')),
+      ];
+      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], {
+        type: 'text/csv;charset=utf-8;',
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    function buildSigSummary(sigs = []) {
+      const map = {};
+      sigs.forEach((s) => { map[s.slot] = s; });
+      const fmt = (k) => {
+        const s = map[k];
+        if (!s) return 'KOSONG';
+        return `${s.signer_name || 'Tanpa Nama'} (${formatDateTime(s.signed_at)})`;
+      };
+      return {
+        transacted: fmt('transacted_by'),
+        issued: fmt('issued_by'),
+        storeOfficer: fmt('store_officer'),
+        received: fmt('received_by'),
+        count: sigs.length,
+      };
+    }
+
+    function exportSingleMoExcel() {
+      if (!activeMo) return;
+      const sig = buildSigSummary(activeSigs);
+      const totalItems = activeLines.length;
+      const pickedItems = activeLines.filter((l) => l.pick_confirmed).length;
+
+      const headers = [
+        'move_order_id', 'move_ord_no', 'revision_no', 'status', 'move_ord_date',
+        'project_no', 'wrk_center', 'ord_type', 'trans_type', 'created_by_oracle',
+        'header_description', 'assigned_storekeeper', 'handover_target', 'requires_spv_sign',
+        'total_items', 'picked_items', 'sr_no', 'op_sq', 'job_no', 'item_code',
+        'item_desc', 'trans_date', 'locator', 'uom', 'req_qty', 'issued_qty', 'open_qty',
+        'pick_status', 'pick_confirmed', 'pick_confirmed_at', 'handover_notes', 'parse_warning',
+        'sig_transacted_by', 'sig_issued_by', 'sig_store_officer', 'sig_received_by', 'sig_count',
+        'source_type', 'source_file_path', 'source_hash', 'uploaded_at', 'completed_at',
+      ];
+
+      const baseLines = activeLines.length ? activeLines : [{}];
+      const rows = baseLines.map((ln) => [
+        activeMo.id, activeMo.move_ord_no, activeMo.revision_no, activeMo.status, activeMo.move_ord_date,
+        activeMo.project_no, activeMo.wrk_center, activeMo.ord_type, activeMo.trans_type, activeMo.created_by_oracle,
+        activeMo.header_description, activeMo.assigned_storekeeper, activeMo.handover_target, activeMo.requires_spv_sign ? 'YA' : 'TIDAK',
+        totalItems, pickedItems, ln.sr_no ?? '', ln.op_sq ?? '', ln.job_no ?? '', ln.item_code ?? '',
+        ln.item_desc ?? '', ln.trans_date ?? '', ln.locator ?? '', ln.uom ?? '', ln.req_qty ?? 0, ln.issued_qty ?? 0, ln.open_qty ?? 0,
+        ln.pick_confirmed ? 'SIAP / HANDOVER' : 'BELUM', ln.pick_confirmed ? 'TRUE' : 'FALSE',
+        ln.pick_confirmed_at ?? '', ln.handover_notes ?? '', ln.parse_warning ?? '',
+        sig.transacted, sig.issued, sig.storeOfficer, sig.received, sig.count,
+        activeMo.source_type ?? '', activeMo.source_file_path ?? '', activeMo.source_hash ?? '', activeMo.uploaded_at ?? '', activeMo.completed_at ?? '',
+      ]);
+
+      downloadCsvExcel(`MO_${activeMo.move_ord_no}_Rev${activeMo.revision_no}_Full.csv`, headers, rows);
+      showToast(`Export Excel/CSV MO ${activeMo.move_ord_no} berhasil.`);
+    }
+
+    async function exportAllTransactionsExcel() {
+      const q = ($('f-search')?.value || '').trim().toLowerCase();
+      const skFilter = $('f-storekeeper')?.value || 'all';
+      const st = $('f-status')?.value || 'all';
+      const dt = $('f-date')?.value || '';
+
+      const filteredOrders = moveOrders.filter((m) => {
+        if (st !== 'all' && m.status !== st) return false;
+        if (dt && m.move_ord_date !== dt) return false;
+        if (skFilter !== 'all') {
+          const skVal = (m.assigned_storekeeper || '').trim().toLowerCase();
+          if (skFilter === '__empty__' && skVal) return false;
+          if (skFilter === '__mine__') {
+            const me = (currentProfile?.full_name || '').trim().toLowerCase();
+            if (!skVal || !me || (!skVal.includes(me) && !me.includes(skVal))) return false;
+          } else if (skFilter !== '__empty__' && skVal !== skFilter) return false;
+        }
+        if (q) {
+          const hay = [m.move_ord_no, m.assigned_storekeeper, m.handover_target, m.project_no, m.created_by_oracle, m.ord_type, m.trans_type]
+            .filter(Boolean).join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (!filteredOrders.length) {
+        showToast('Tidak ada transaksi MO untuk di-export.', true);
+        return;
+      }
+
+      const ids = filteredOrders.map((m) => m.id);
+      const [linesRes, sigsRes] = await Promise.all([
+        sb.from('move_order_lines').select('*').in('move_order_id', ids).order('sr_no', { ascending: true }),
+        sb.from('move_order_signatures').select('*').in('move_order_id', ids),
+      ]);
+
+      if (linesRes.error || sigsRes.error) {
+        showToast('Gagal mengambil detail transaksi: ' + (linesRes.error?.message || sigsRes.error?.message), true);
+        return;
+      }
+
+      const linesByMo = new Map();
+      (linesRes.data || []).forEach((l) => {
+        if (!linesByMo.has(l.move_order_id)) linesByMo.set(l.move_order_id, []);
+        linesByMo.get(l.move_order_id).push(l);
+      });
+
+      const sigsByMo = new Map();
+      (sigsRes.data || []).forEach((s) => {
+        if (!sigsByMo.has(s.move_order_id)) sigsByMo.set(s.move_order_id, []);
+        sigsByMo.get(s.move_order_id).push(s);
+      });
+
+      const headers = [
+        'move_order_id', 'move_ord_no', 'revision_no', 'status', 'move_ord_date',
+        'project_no', 'wrk_center', 'ord_type', 'trans_type', 'created_by_oracle',
+        'header_description', 'assigned_storekeeper', 'handover_target', 'requires_spv_sign',
+        'total_items', 'picked_items', 'sr_no', 'op_sq', 'job_no', 'item_code',
+        'item_desc', 'trans_date', 'locator', 'uom', 'req_qty', 'issued_qty', 'open_qty',
+        'pick_status', 'pick_confirmed', 'pick_confirmed_at', 'handover_notes', 'parse_warning',
+        'sig_transacted_by', 'sig_issued_by', 'sig_store_officer', 'sig_received_by', 'sig_count',
+        'source_type', 'source_file_path', 'source_hash', 'uploaded_at', 'completed_at',
+      ];
+
+      const rows = [];
+      for (const m of filteredOrders) {
+        const rawLines = linesByMo.get(m.id) || [];
+        const lines = rawLines.length ? rawLines : [{}];
+        const sigs = sigsByMo.get(m.id) || [];
+        const sig = buildSigSummary(sigs);
+        const totalItems = rawLines.length;
+        const pickedItems = rawLines.filter((x) => x.pick_confirmed).length;
+
+        for (const ln of lines) {
+          rows.push([
+            m.id, m.move_ord_no, m.revision_no, m.status, m.move_ord_date,
+            m.project_no, m.wrk_center, m.ord_type, m.trans_type, m.created_by_oracle,
+            m.header_description, m.assigned_storekeeper, m.handover_target, m.requires_spv_sign ? 'YA' : 'TIDAK',
+            totalItems, pickedItems, ln.sr_no ?? '', ln.op_sq ?? '', ln.job_no ?? '', ln.item_code ?? '',
+            ln.item_desc ?? '', ln.trans_date ?? '', ln.locator ?? '', ln.uom ?? '', ln.req_qty ?? 0, ln.issued_qty ?? 0, ln.open_qty ?? 0,
+            ln.pick_confirmed ? 'SIAP / HANDOVER' : 'BELUM', ln.pick_confirmed ? 'TRUE' : 'FALSE',
+            ln.pick_confirmed_at ?? '', ln.handover_notes ?? '', ln.parse_warning ?? '',
+            sig.transacted, sig.issued, sig.storeOfficer, sig.received, sig.count,
+            m.source_type ?? '', m.source_file_path ?? '', m.source_hash ?? '', m.uploaded_at ?? '', m.completed_at ?? '',
+          ]);
+        }
+      }
+
+      const today = new Date().toISOString().slice(0, 10);
+      downloadCsvExcel(`MO_Transaksi_Lengkap_${today}.csv`, headers, rows);
+      showToast(`Export ${rows.length} baris transaksi berhasil.`);
     }
 
     // =========================================================================
@@ -1015,7 +1174,7 @@
     }
 
     // =========================================================================
-    // DAFTAR MOVE ORDER (STOREKEEPER + HANDOVER KE + PROGRES CHECKLIST)
+    // DAFTAR MOVE ORDER
     // =========================================================================
     async function loadMoveOrders(silent = false) {
       const { data, error } = await sb
@@ -1157,7 +1316,7 @@
     }
 
     // =========================================================================
-    // DETAIL MO (HEADER + STOREKEEPER + HANDOVER KE + CHECKLIST + TTD + PDF)
+    // DETAIL MO
     // =========================================================================
     async function openMoDetail(id, isRealtimeRefresh = false, reloadPdf = true) {
       const [moRes, lineRes, sigRes, audRes] = await Promise.all([
@@ -1254,6 +1413,7 @@
         btns += `<button class="btn btn-sm btn-emerald" onclick="openStampedPdfForPrint()">Print / Buka PDF + TTD</button>`;
         btns += `<button class="btn btn-sm" onclick="toggleOffsetPanel()">Atur Posisi TTD</button>`;
       }
+      btns += `<button class="btn btn-sm" type="button" onclick="exportSingleMoExcel()">Export Excel MO Ini</button>`;
       if (!locked) {
         if (m.status === 'uploaded') btns += `<button class="btn btn-sm" onclick="changeMoStatus('preparing')">Mulai Siapkan</button>`;
         if (m.status === 'uploaded' || m.status === 'preparing') btns += `<button class="btn btn-sm btn-amber" onclick="changeMoStatus('ready_for_handover')">Siap Handover</button>`;
@@ -1423,8 +1583,8 @@
           <div class="card">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
               <div>
-                <h3 style="margin:0;font-size:15px;">Pratinjau Printout PDF Asli (+ TTD)</h3>
-                <div style="font-size:12px;color:var(--muted);">Tanda tangan dicap langsung ke PDF asli Oracle; nama yang dicetak mengikuti ketikan manual di bawah TTD.</div>
+                <h3 style="margin:0;font-size:15px;">Pratinjau Printout PDF Asli (+ Ceklis Item &amp; TTD)</h3>
+                <div style="font-size:12px;color:var(--muted);">Tanda tangan &amp; ceklis item ([V] / [ ]) dicap langsung ke PDF asli Oracle.</div>
               </div>
               <span id="pdf-stamp-status" class="badge st-preparing">Memuat PDF...</span>
             </div>
@@ -1440,6 +1600,13 @@
               <div class="field" style="margin:0;">
                 <label>Ukuran TTD (%)</label>
                 <input id="off-scale" type="number" step="5" min="50" max="200" value="${Math.round(off.scale * 100)}" onchange="applyOffsetChange()" />
+              </div>
+              <div class="field" style="margin:0;">
+                <label>Ceklis di PDF</label>
+                <select id="off-checks" onchange="applyOffsetChange()">
+                  <option value="1" ${off.showChecks ? 'selected' : ''}>Tampilkan ([V]/[ ])</option>
+                  <option value="0" ${!off.showChecks ? 'selected' : ''}>Sembunyikan</option>
+                </select>
               </div>
               <button class="btn btn-sm" onclick="resetOffset()">Reset</button>
             </div>
@@ -1516,16 +1683,19 @@
         x: Number($('off-x').value) || 0,
         y: Number($('off-y').value) || 0,
         scale: Math.max(0.5, Math.min(2, (Number($('off-scale').value) || 100) / 100)),
+        showChecks: ($('off-checks')?.value ?? '1') === '1',
       };
       saveOffset(off);
       await renderLivePdfPreview();
     }
 
     async function resetOffset() {
-      saveOffset({ x: 0, y: 0, scale: 1 });
+      const off = { x: 0, y: 0, scale: 1, showChecks: true };
+      saveOffset(off);
       if ($('off-x')) $('off-x').value = 0;
       if ($('off-y')) $('off-y').value = 0;
       if ($('off-scale')) $('off-scale').value = 100;
+      if ($('off-checks')) $('off-checks').value = '1';
       await renderLivePdfPreview();
     }
 
@@ -1688,96 +1858,165 @@
       return { pageIndex: pdf.numPages - 1, found: {}, foundY: null, createdByY: null };
     }
 
-    async function buildStampedPdfBytes(originalBytes, sigs, offset) {
-      if (!sigs || sigs.length === 0) {
-        return { bytes: originalBytes.slice(0), matchedCount: 0, rawOnly: true };
+    async function stampItemCheckmarksOnPdf(pdfDoc, originalBytes, lines, fontBold) {
+      if (!Array.isArray(lines) || lines.length === 0) return 0;
+
+      const pickedCodes = new Set(
+        lines.filter((l) => l.pick_confirmed).map((l) => String(l.item_code || '').trim()).filter(Boolean)
+      );
+      const allCodes = new Set(
+        lines.map((l) => String(l.item_code || '').trim()).filter(Boolean)
+      );
+      if (allCodes.size === 0) return 0;
+
+      const pdfJsDoc = await pdfjsLib.getDocument({ data: originalBytes.slice(0) }).promise;
+      const pages = pdfDoc.getPages();
+      let stampedCount = 0;
+
+      for (let p = 1; p <= pdfJsDoc.numPages; p++) {
+        const jsPage = await pdfJsDoc.getPage(p);
+        const content = await jsPage.getTextContent();
+        const targetPage = pages[p - 1];
+        if (!targetPage) continue;
+
+        const { width, height } = targetPage.getSize();
+        const seenRows = new Set();
+
+        for (const it of content.items) {
+          const txt = String(it.str || '').trim();
+          if (!txt || !allCodes.has(txt)) continue;
+          const x = it.transform[4];
+          const y = it.transform[5];
+          if (y < 140 || y > height - 110) continue;
+
+          const rowKey = `${p}:${Math.round(y / 3)}:${txt}`;
+          if (seenRows.has(rowKey)) continue;
+          seenRows.add(rowKey);
+
+          const isPicked = pickedCodes.has(txt);
+          const mark = isPicked ? '[V]' : '[ ]';
+          const drawX = Math.max(4, Math.min(width - 28, x - 24));
+
+          targetPage.drawText(mark, {
+            x: drawX,
+            y,
+            size: 6.5,
+            font: fontBold,
+            color: isPicked
+              ? window.PDFLib.rgb(0.02, 0.50, 0.30)
+              : window.PDFLib.rgb(0.50, 0.54, 0.60),
+          });
+          stampedCount++;
+        }
+      }
+      return stampedCount;
+    }
+
+    async function buildStampedPdfBytes(originalBytes, sigs, offset, lines = []) {
+      const hasSigs = Array.isArray(sigs) && sigs.length > 0;
+      const wantChecks = offset?.showChecks !== false && Array.isArray(lines) && lines.length > 0;
+
+      if (!hasSigs && !wantChecks) {
+        return { bytes: originalBytes.slice(0), matchedCount: 0, checkCount: 0, rawOnly: true };
       }
 
       const loaded = await ensurePdfLibLoaded();
       if (!loaded) {
+        if (!hasSigs) {
+          return { bytes: originalBytes.slice(0), matchedCount: 0, checkCount: 0, rawOnly: true };
+        }
         throw new Error('Library PDFLib gagal dimuat dari semua CDN (cdnjs / unpkg / jsdelivr). Cek koneksi atau ekstensi pemblokir browser.');
       }
 
       const pdfDoc = await window.PDFLib.PDFDocument.load(originalBytes.slice(0));
-      const { pageIndex, found, foundY, createdByY } = await detectSignatureCoordsInPdf(originalBytes);
-      const page = pdfDoc.getPage(pageIndex);
-      const { width, height } = page.getSize();
-
-      const fallbackRatios = {
-        transacted_by: 0.14,
-        issued_by: 0.38,
-        store_officer: 0.62,
-        received_by: 0.86,
-      };
-      const baseY = foundY !== null ? foundY : height * 0.56;
-
-      const detectedXs = Object.values(found).map((v) => v.centerX).sort((a, b) => a - b);
-      let minGap = width * 0.23;
-      for (let i = 1; i < detectedXs.length; i++) {
-        const g = detectedXs[i] - detectedXs[i - 1];
-        if (g > 35 && g < minGap) minGap = g;
-      }
-
-      const maxW = Math.min(92, Math.max(60, minGap * 0.80)) * offset.scale;
-      const baseMaxH = 26 * offset.scale;
-
       const fontBold = await pdfDoc.embedFont(window.PDFLib.StandardFonts.HelveticaBold);
       const fontReg = await pdfDoc.embedFont(window.PDFLib.StandardFonts.Helvetica);
-      const inkColor = window.PDFLib.rgb(0.05, 0.11, 0.26);
 
-      for (const s of sigs) {
-        if (!s.signature_data_url) continue;
-        const pos = found[s.slot] || {
-          centerX: width * (fallbackRatios[s.slot] || 0.5),
-          labelY: baseY,
+      let checkCount = 0;
+      if (wantChecks) {
+        checkCount = await stampItemCheckmarksOnPdf(pdfDoc, originalBytes, lines, fontBold);
+      }
+
+      let matchedCount = 0;
+      if (hasSigs) {
+        const { pageIndex, found, foundY, createdByY } = await detectSignatureCoordsInPdf(originalBytes);
+        matchedCount = Object.keys(found).length;
+        const page = pdfDoc.getPage(pageIndex);
+        const { width, height } = page.getSize();
+
+        const fallbackRatios = {
+          transacted_by: 0.14,
+          issued_by: 0.38,
+          store_officer: 0.62,
+          received_by: 0.86,
         };
+        const baseY = foundY !== null ? foundY : height * 0.56;
 
-        let slotMaxH = baseMaxH;
-        const isLeftPair = s.slot === 'transacted_by' || s.slot === 'issued_by';
-        if (isLeftPair && createdByY !== null) {
-          const gapToCreated = createdByY - pos.labelY;
-          if (gapToCreated > 14 && gapToCreated < 60) {
-            slotMaxH = Math.max(16, Math.min(baseMaxH, (gapToCreated - 13) * offset.scale));
-          }
+        const detectedXs = Object.values(found).map((v) => v.centerX).sort((a, b) => a - b);
+        let minGap = width * 0.23;
+        for (let i = 1; i < detectedXs.length; i++) {
+          const g = detectedXs[i] - detectedXs[i - 1];
+          if (g > 35 && g < minGap) minGap = g;
         }
 
-        try {
-          const cleanDataUrl = await cropAndCleanSignatureDataUrl(s.signature_data_url);
-          const pngBytes = dataUrlToUint8Array(cleanDataUrl);
-          const pngImg = await pdfDoc.embedPng(pngBytes);
+        const maxW = Math.min(92, Math.max(60, minGap * 0.80)) * offset.scale;
+        const baseMaxH = 26 * offset.scale;
+        const inkColor = window.PDFLib.rgb(0.05, 0.11, 0.26);
 
-          const ratio = Math.min(maxW / pngImg.width, slotMaxH / pngImg.height, 1.6);
-          const drawW = pngImg.width * ratio;
-          const drawH = pngImg.height * ratio;
+        for (const s of sigs) {
+          if (!s.signature_data_url) continue;
+          const pos = found[s.slot] || {
+            centerX: width * (fallbackRatios[s.slot] || 0.5),
+            labelY: baseY,
+          };
 
-          const drawX = Math.max(4, Math.min(width - drawW - 4, pos.centerX - drawW / 2 + offset.x));
-          const drawY = Math.max(4, Math.min(height - drawH - 4, pos.labelY + 9 + offset.y));
-
-          page.drawImage(pngImg, { x: drawX, y: drawY, width: drawW, height: drawH });
-
-          const lines = [];
-          const nm = sanitizeWinAnsi(s.signer_name).trim();
-          if (nm) lines.push({ text: nm.slice(0, 28), font: fontBold, size: 6.2 });
-          const dp = sanitizeWinAnsi(s.signer_dept_or_nrp).trim();
-          if (dp) lines.push({ text: dp.slice(0, 28), font: fontReg, size: 5.5 });
-          lines.push({ text: sanitizeWinAnsi(formatDateTime(s.signed_at)), font: fontReg, size: 5.3 });
-
-          let ty = pos.labelY - 19 + offset.y;
-          for (const ln of lines) {
-            const tw = ln.font.widthOfTextAtSize(ln.text, ln.size);
-            const tx = Math.max(4, Math.min(width - tw - 4, pos.centerX - tw / 2 + offset.x));
-            if (ty >= 6 && ty <= height - 6) {
-              page.drawText(ln.text, { x: tx, y: ty, size: ln.size, font: ln.font, color: inkColor });
+          let slotMaxH = baseMaxH;
+          const isLeftPair = s.slot === 'transacted_by' || s.slot === 'issued_by';
+          if (isLeftPair && createdByY !== null) {
+            const gapToCreated = createdByY - pos.labelY;
+            if (gapToCreated > 14 && gapToCreated < 60) {
+              slotMaxH = Math.max(16, Math.min(baseMaxH, (gapToCreated - 13) * offset.scale));
             }
-            ty -= 7.2;
           }
-        } catch (err) {
-          console.warn('Gagal menempel TTD:', s.slot, err);
+
+          try {
+            const cleanDataUrl = await cropAndCleanSignatureDataUrl(s.signature_data_url);
+            const pngBytes = dataUrlToUint8Array(cleanDataUrl);
+            const pngImg = await pdfDoc.embedPng(pngBytes);
+
+            const ratio = Math.min(maxW / pngImg.width, slotMaxH / pngImg.height, 1.6);
+            const drawW = pngImg.width * ratio;
+            const drawH = pngImg.height * ratio;
+
+            const drawX = Math.max(4, Math.min(width - drawW - 4, pos.centerX - drawW / 2 + offset.x));
+            const drawY = Math.max(4, Math.min(height - drawH - 4, pos.labelY + 9 + offset.y));
+
+            page.drawImage(pngImg, { x: drawX, y: drawY, width: drawW, height: drawH });
+
+            const linesText = [];
+            const nm = sanitizeWinAnsi(s.signer_name).trim();
+            if (nm) linesText.push({ text: nm.slice(0, 28), font: fontBold, size: 6.2 });
+            const dp = sanitizeWinAnsi(s.signer_dept_or_nrp).trim();
+            if (dp) linesText.push({ text: dp.slice(0, 28), font: fontReg, size: 5.5 });
+            linesText.push({ text: sanitizeWinAnsi(formatDateTime(s.signed_at)), font: fontReg, size: 5.3 });
+
+            let ty = pos.labelY - 19 + offset.y;
+            for (const ln of linesText) {
+              const tw = ln.font.widthOfTextAtSize(ln.text, ln.size);
+              const tx = Math.max(4, Math.min(width - tw - 4, pos.centerX - tw / 2 + offset.x));
+              if (ty >= 6 && ty <= height - 6) {
+                page.drawText(ln.text, { x: tx, y: ty, size: ln.size, font: ln.font, color: inkColor });
+              }
+              ty -= 7.2;
+            }
+          } catch (err) {
+            console.warn('Gagal menempel TTD:', s.slot, err);
+          }
         }
       }
 
       const saved = await pdfDoc.save();
-      return { bytes: saved, matchedCount: Object.keys(found).length, rawOnly: false };
+      return { bytes: saved, matchedCount, checkCount, rawOnly: false };
     }
 
     async function renderLivePdfPreview() {
@@ -1799,7 +2038,8 @@
         if (token !== pdfRenderToken) return;
 
         const offset = getSavedOffset();
-        const { bytes: stampedBytes, matchedCount, rawOnly } = await buildStampedPdfBytes(cachedPdfBytes, activeSigs, offset);
+        const { bytes: stampedBytes, matchedCount, checkCount, rawOnly } =
+          await buildStampedPdfBytes(cachedPdfBytes, activeSigs, offset, activeLines);
         if (token !== pdfRenderToken) return;
 
         stampedPdfBlob = new Blob([stampedBytes], { type: 'application/pdf' });
@@ -1833,10 +2073,11 @@
             statusBadge.textContent = 'PDF Asli Siap · 0 TTD';
             statusBadge.className = 'badge st-completed';
           } else {
+            const chkText = checkCount > 0 ? ` · ${checkCount} ceklis` : '';
             statusBadge.textContent = matchedCount > 0
-              ? `Posisi Auto (${matchedCount}/4 label) · ${activeSigs.length} TTD`
-              : `Posisi Estimasi · ${activeSigs.length} TTD`;
-            statusBadge.className = matchedCount > 0 ? 'badge st-completed' : 'badge st-ready_for_handover';
+              ? `Posisi Auto (${matchedCount}/4 label) · ${activeSigs.length} TTD${chkText}`
+              : `PDF Siap · ${activeSigs.length} TTD${chkText}`;
+            statusBadge.className = 'badge st-completed';
           }
         }
       } catch (err) {
@@ -1872,7 +2113,7 @@
     }
 
     // =========================================================================
-    // AKSI PENUGASAN STOREKEEPER, TUJUAN HANDOVER, CHECKLIST, STATUS, & TTD
+    // AKSI PENUGASAN, CHECKLIST, STATUS, & TTD
     // =========================================================================
     async function logAudit(moId, action, detail = '') {
       try {
@@ -1904,11 +2145,7 @@
 
       activeMo.assigned_storekeeper = sk || null;
       activeMo.handover_target = target || null;
-      await logAudit(
-        activeMo.id,
-        'ASSIGNMENT_UPDATED',
-        `SK: ${sk || '-'} | Handover ke: ${target || '-'}`
-      );
+      await logAudit(activeMo.id, 'ASSIGNMENT_UPDATED', `SK: ${sk || '-'} | Handover ke: ${target || '-'}`);
       showToast('Storekeeper & tujuan handover berhasil disimpan.');
       await loadMoveOrders(true);
     }
@@ -1940,6 +2177,7 @@
       await logAudit(activeMo.id, checked ? 'LINE_PICKED' : 'LINE_UNPICKED', ln ? ln.item_code : '');
       showToast(checked ? 'Item ditandai sudah disiapkan.' : 'Ceklis item dibuka.');
       loadMoveOrders(true);
+      renderLivePdfPreview();
     }
 
     async function toggleAllLinePicks(markDone) {
@@ -1972,6 +2210,7 @@
       await logAudit(activeMo.id, markDone ? 'ALL_LINES_PICKED' : 'ALL_LINES_UNPICKED', `${activeLines.length} item`);
       showToast(markDone ? 'Semua item ditandai sudah disiapkan.' : 'Semua ceklis item di-reset.');
       loadMoveOrders(true);
+      renderLivePdfPreview();
     }
 
     async function saveLineNote(lineId, note) {
@@ -2049,7 +2288,7 @@
     }
 
     // =========================================================================
-    // SIGNATURE PAD (NAMA KOSONG DEFAULT — KETIK DARI KEYBOARD)
+    // SIGNATURE PAD
     // =========================================================================
     function openSigModal(slotKey) {
       const existing = activeSigs.find((s) => s.slot === slotKey) || null;
