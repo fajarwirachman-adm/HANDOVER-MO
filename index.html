@@ -462,7 +462,6 @@
                 <option value="uploaded">PROSES</option>
                 <option value="preparing">Sedang Disiapkan</option>
                 <option value="ready_for_handover">Siap Handover</option>
-                <option value="awaiting_spv">Menunggu SPV</option>
                 <option value="completed">Selesai</option>
                 <option value="cancelled">Dibatalkan</option>
               </select>
@@ -615,7 +614,6 @@
       uploaded: 'PROSES',
       preparing: 'Sedang Disiapkan',
       ready_for_handover: 'Siap Handover',
-      awaiting_spv: 'Menunggu SPV',
       completed: 'Selesai',
       cancelled: 'Dibatalkan',
     };
@@ -1321,7 +1319,7 @@
         const allPicked = lines.length > 0 && picked === lines.length;
 
         const skHtml = m.assigned_storekeeper
-          ? `<div class="sk-pill">SK: ${escapeHtml(m.assigned_storekeeper)}</div>`
+          ? `<div class="sk-pill">StoreKeeper: ${escapeHtml(m.assigned_storekeeper)}</div>`
           : `<div class="sk-pill empty">SK belum ditugaskan</div>`;
         const targetHtml = m.handover_target
           ? `<div class="target-pill">Handover ke: ${escapeHtml(m.handover_target)}</div>`
@@ -1458,15 +1456,11 @@
         btns += `<button class="btn btn-sm" onclick="toggleOffsetPanel()">Atur Posisi TTD</button>`;
       }
       btns += `<button class="btn btn-sm" type="button" onclick="exportSingleMoExcel()">Export Excel MO Ini</button>`;
-      if (!locked) {
-        if (m.status === 'uploaded') btns += `<button class="btn btn-sm" onclick="changeMoStatus('preparing')">Mulai Siapkan</button>`;
-        if (m.status === 'uploaded' || m.status === 'preparing') btns += `<button class="btn btn-sm btn-amber" onclick="changeMoStatus('ready_for_handover')">Siap Handover</button>`;
-      }
+      if (!locked) 
       if (mgr) {
         if (m.status === 'completed' || m.status === 'cancelled') {
           btns += `<button class="btn btn-sm btn-amber" onclick="reopenMo()">Buka Kembali</button>`;
         } else {
-          btns += `<button class="btn btn-sm" onclick="toggleSpvRequired()">${m.requires_spv_sign ? 'SPV Opsional' : 'Wajibkan SPV'}</button>`;
           btns += `<button class="btn btn-sm btn-danger" onclick="changeMoStatus('cancelled')">Batalkan</button>`;
         }
         btns += `<button class="btn btn-sm btn-danger" onclick="deleteCurrentMo()">Hapus MO</button>`;
@@ -1545,7 +1539,7 @@
                 <div class="sig-slot-title">${escapeHtml(slot.label)} <span style="font-size:11px;color:var(--muted);">(Teks Otomatis)</span></div>
                 <span class="badge st-uploaded">MENUNGGU (${doneThreeCount}/3)</span>
               </div>
-              <div class="sig-empty">Belum muncul — menunggu 3 tanda tangan lain selesai (${doneThreeCount}/3 lengkap).</div>
+              <div class="sig-empty"> (${doneThreeCount}).</div>
               <button class="btn btn-block" disabled>Otomatis Tampil Setelah 3 TTD Selesai</button>
             </div>`;
         }
@@ -1620,14 +1614,14 @@
             </div>
             <div class="assign-grid">
               <div class="field" style="margin:0;">
-                <label style="color:#67e8f9;">Untuk Storekeeper Siapa</label>
+                <label style="color:#67e8f9;">Storekeeper</label>
                 <input id="detail-sk-input" type="text" list="storekeeper-datalist" autocomplete="off"
                   placeholder="Pilih atau ketik nama storekeeper..."
                   value="${escapeHtml(m.assigned_storekeeper || '')}"
                   onkeydown="if(event.key==='Enter'){event.preventDefault();saveHandoverAssignment();}" />
               </div>
               <div class="field" style="margin:0;">
-                <label style="color:#fbbf24;">Harus Di-handover Ke Siapa</label>
+                <label style="color:#fbbf24;">Handover To</label>
                 <input id="detail-target-input" type="text" autocomplete="off"
                   placeholder="cth: Pak Budi / Tim Piping / Workshop Assy"
                   value="${escapeHtml(m.handover_target || '')}"
@@ -1657,8 +1651,7 @@
           <div class="card">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
               <div>
-                <h3 style="margin:0;font-size:15px;">Pratinjau Printout PDF Asli (+ Ceklis di Samping Open Qty &amp; TTD)</h3>
-                <div style="font-size:12px;color:var(--muted);">Ceklis [V] / [ ] dicetak di samping kolom Open Qty; teks Store Officer otomatis muncul setelah 3 TTD lain selesai.</div>
+                <h3 style="margin:0;font-size:15px;">Preview Printout PDF &amp; TTD)</h3>
               </div>
               <span id="pdf-stamp-status" class="badge st-preparing">Memuat PDF...</span>
             </div>
@@ -2329,7 +2322,7 @@
 
       activeMo.assigned_storekeeper = sk || null;
       activeMo.handover_target = target || null;
-      await logAudit(activeMo.id, 'ASSIGNMENT_UPDATED', `SK: ${sk || '-'} | Handover ke: ${target || '-'}`);
+      await logAudit(activeMo.id, 'ASSIGNMENT_UPDATED', `StoreKeeper: ${sk || '-'} | Handover ke: ${target || '-'}`);
       showToast('Storekeeper & tujuan handover berhasil disimpan.');
       await loadMoveOrders(true);
     }
@@ -3055,14 +3048,14 @@
           <div class="draft-assign-box">
             <div class="assign-grid">
               <div class="field" style="margin:0;">
-                <label style="color:#67e8f9;">Untuk Storekeeper Siapa</label>
+                <label style="color:#67e8f9;">Storekeeper</label>
                 <input id="draft-sk-${mi}" type="text" list="storekeeper-datalist" autocomplete="off" ${isDisabled ? 'disabled' : ''}
                   placeholder="Pilih atau ketik nama storekeeper..."
                   value="${escapeHtml(mo.assigned_storekeeper || '')}"
                   oninput="parsedDrafts[${mi}].assigned_storekeeper=this.value.trim()" />
               </div>
               <div class="field" style="margin:0;">
-                <label style="color:#fbbf24;">Harus Di-handover Ke Siapa</label>
+                <label style="color:#fbbf24;">Handover To</label>
                 <input id="draft-target-${mi}" type="text" autocomplete="off" ${isDisabled ? 'disabled' : ''}
                   placeholder="cth: Pak Budi / Tim Piping / Workshop Assy"
                   value="${escapeHtml(mo.handover_target || '')}"
@@ -3194,7 +3187,7 @@
         }
 
         const detailParts = [`Rev ${rev}`, `${mo.lines.length} item`];
-        if (mo.assigned_storekeeper) detailParts.push(`SK: ${mo.assigned_storekeeper}`);
+        if (mo.assigned_storekeeper) detailParts.push(`StoreKeeper: ${mo.assigned_storekeeper}`);
         if (mo.handover_target) detailParts.push(`Handover ke: ${mo.handover_target}`);
         await logAudit(insertedMo.id, 'UPLOADED', detailParts.join(' | '));
 
