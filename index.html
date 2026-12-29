@@ -445,7 +445,7 @@
           <div class="filter-bar">
             <div class="field" style="margin:0;">
               <label>Cari MO / Storekeeper / Handover Ke / Project</label>
-              <input id="f-search" type="text" placeholder="cth: 56737536, Rudi, Pak Budi, Workshop, HUSKPAC..." oninput="renderMoList()" />
+              <input id="f-search" type="text" placeholder="" oninput="renderMoList()" />
             </div>
             <div class="field" style="margin:0;">
               <label>Storekeeper</label>
@@ -1321,7 +1321,7 @@
         const allPicked = lines.length > 0 && picked === lines.length;
 
         const skHtml = m.assigned_storekeeper
-          ? `<div class="sk-pill">SK: ${escapeHtml(m.assigned_storekeeper)}</div>`
+          ? `<div class="sk-pill">StoreKeeper ${escapeHtml(m.assigned_storekeeper)}</div>`
           : `<div class="sk-pill empty">SK belum ditugaskan</div>`;
         const targetHtml = m.handover_target
           ? `<div class="target-pill">Handover ke: ${escapeHtml(m.handover_target)}</div>`
@@ -1629,7 +1629,7 @@
               <div class="field" style="margin:0;">
                 <label style="color:#fbbf24;">Harus Di-handover Ke Siapa</label>
                 <input id="detail-target-input" type="text" autocomplete="off"
-                  placeholder="cth: Pak Budi / Tim Piping / Workshop Assy"
+                  placeholder=
                   value="${escapeHtml(m.handover_target || '')}"
                   onkeydown="if(event.key==='Enter'){event.preventDefault();saveHandoverAssignment();}" />
               </div>
@@ -2329,7 +2329,7 @@
 
       activeMo.assigned_storekeeper = sk || null;
       activeMo.handover_target = target || null;
-      await logAudit(activeMo.id, 'ASSIGNMENT_UPDATED', `SK: ${sk || '-'} | Handover ke: ${target || '-'}`);
+      await logAudit(activeMo.id, 'ASSIGNMENT_UPDATED', `StoreKeeper ${sk || '-'} | Handover ke: ${target || '-'}`);
       showToast('Storekeeper & tujuan handover berhasil disimpan.');
       await loadMoveOrders(true);
     }
@@ -3012,9 +3012,9 @@
           </div>
           <div class="assign-grid" style="margin-bottom:6px;">
             <input id="bulk-sk-input" type="text" list="storekeeper-datalist" autocomplete="off"
-              placeholder="Storekeeper default (cth: Mang Rudi)" style="min-height:36px;padding:6px 10px;" />
+              placeholder="Storekeeper default ()" style="min-height:36px;padding:6px 10px;" />
             <input id="bulk-target-input" type="text" autocomplete="off"
-              placeholder="Handover ke default (cth: Pak Budi / Assy)" style="min-height:36px;padding:6px 10px;" />
+              placeholder="Handover ke default ()" style="min-height:36px;padding:6px 10px;" />
           </div>
           <button type="button" class="btn btn-sm" onclick="applyBulkAssignment()">Isi ke Semua MO yang Kosong</button>
         </div>
@@ -3064,7 +3064,7 @@
               <div class="field" style="margin:0;">
                 <label style="color:#fbbf24;">Harus Di-handover Ke Siapa</label>
                 <input id="draft-target-${mi}" type="text" autocomplete="off" ${isDisabled ? 'disabled' : ''}
-                  placeholder="cth: Pak Budi / Tim Piping / Workshop Assy"
+                  placeholder=""
                   value="${escapeHtml(mo.handover_target || '')}"
                   oninput="parsedDrafts[${mi}].handover_target=this.value.trim()" />
               </div>
@@ -3194,7 +3194,7 @@
         }
 
         const detailParts = [`Rev ${rev}`, `${mo.lines.length} item`];
-        if (mo.assigned_storekeeper) detailParts.push(`SK: ${mo.assigned_storekeeper}`);
+        if (mo.assigned_storekeeper) detailParts.push(`StoreKeeper ${mo.assigned_storekeeper}`);
         if (mo.handover_target) detailParts.push(`Handover ke: ${mo.handover_target}`);
         await logAudit(insertedMo.id, 'UPLOADED', detailParts.join(' | '));
 
