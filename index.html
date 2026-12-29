@@ -247,6 +247,13 @@
     .sig-slot-title { font-weight: 800; font-size: 13.5px; }
     .sig-img-wrap { background: #fff; border-radius: 8px; height: 90px; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 1px solid #cbd5e1; }
     .sig-img-wrap img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .sig-text-wrap {
+      background: #fff; color: #0c1c3d; border-radius: 8px; height: 90px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 8px 12px; border: 1px solid #cbd5e1; text-align: center;
+      font-weight: 800; font-size: 18px; letter-spacing: 0.01em;
+    }
+    .sig-text-sub { font-size: 11px; font-weight: 600; color: #475569; margin-top: 3px; }
     .sig-empty { height: 90px; border-radius: 8px; border: 1px dashed var(--border); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 12.5px; text-align: center; padding: 8px; }
     .sig-info { font-size: 12px; color: var(--muted); line-height: 1.35; }
     .sig-info strong { color: var(--text); }
@@ -584,10 +591,13 @@
 
   <script>
     // =========================================================================
-    // KONFIGURASI SUPABASE
+    // KONFIGURASI SUPABASE & STORE OFFICER TEKS OTOMATIS
     // =========================================================================
     const DEFAULT_SUPABASE_URL = 'https://gldkeyhwcdgliykrdfkz.supabase.co';
     const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_wxC-zEfPVNvt2HoqZ27Sng_VM4eGQCO';
+
+    const STORE_OFFICER_TEXT = 'Indra Muharam';
+    const REQUIRED_THREE_SLOTS = ['transacted_by', 'issued_by', 'received_by'];
 
     if (window.pdfjsLib) {
       pdfjsLib.GlobalWorkerOptions.workerSrc =
@@ -646,6 +656,33 @@
 
     const $ = (id) => document.getElementById(id);
 
+    // Helper pengecekan 3 TTD utama & tampilan teks otomatis Store Officer
+    function countCompletedThreeSlots(sigs = []) {
+      const slots = new Set((sigs || []).map((s) => s.slot));
+      return REQUIRED_THREE_SLOTS.filter((k) => slots.has(k)).length;
+    }
+
+    function isThreeSignaturesComplete(sigs = []) {
+      return countCompletedThreeSlots(sigs) === REQUIRED_THREE_SLOTS.length;
+    }
+
+    function getLatestThreeSignedAt(sigs = []) {
+      const timestamps = (sigs || [])
+        .filter((s) => REQUIRED_THREE_SLOTS.includes(s.slot) && s.signed_at)
+        .map((s) => new Date(s.signed_at).getTime())
+        .filter((t) => Number.isFinite(t));
+      if (!timestamps.length) return new Date().toISOString();
+      return new Date(Math.max(...timestamps)).toISOString();
+    }
+
+    function getStoreOfficerDisplay(sigs = []) {
+      if (!isThreeSignaturesComplete(sigs)) return null;
+      return {
+        name: STORE_OFFICER_TEXT,
+        signedAt: getLatestThreeSignedAt(sigs),
+      };
+    }
+
     function escapeHtml(s) {
       return String(s ?? '')
         .replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -686,6 +723,7 @@
     }
 
     function canSignSlot(role, slotKey) {
+      if (slotKey === 'store_officer') return false;
       const meta = SLOT_META.find((s) => s.key === slotKey);
       return meta ? meta.allowed.includes(role) : false;
     }
@@ -760,18 +798,20 @@
 
     function buildSigSummary(sigs = []) {
       const map = {};
-      sigs.forEach((s) => { map[s.slot] = s; });
+      (sigs || []).forEach((s) => { map[s.slot] = s; });
       const fmt = (k) => {
         const s = map[k];
         if (!s) return 'KOSONG';
         return `${s.signer_name || 'Tanpa Nama'} (${formatDateTime(s.signed_at)})`;
       };
+      const soInfo = getStoreOfficerDisplay(sigs);
+      const sigCount = countCompletedThreeSlots(sigs) + (soInfo ? 1 : 0);
       return {
         transacted: fmt('transacted_by'),
         issued: fmt('issued_by'),
-        storeOfficer: fmt('store_officer'),
+        storeOfficer: soInfo ? `${soInfo.name} (${formatDateTime(soInfo.signedAt)})` : 'MENUNGGU 3 TTD',
         received: fmt('received_by'),
-        count: sigs.length,
+        count: sigCount,
       };
     }
 
@@ -1273,7 +1313,9 @@
       }
 
       box.innerHTML = filtered.map((m) => {
-        const sigs = new Set((m.move_order_signatures || []).map((s) => s.slot));
+        const sigArr = m.move_order_signatures || [];
+        const sigs = new Set(sigArr.map((s) => s.slot));
+        const threeDone = isThreeSignaturesComplete(sigArr);
         const lines = m.move_order_lines || [];
         const picked = lines.filter((l) => l.pick_confirmed).length;
         const allPicked = lines.length > 0 && picked === lines.length;
@@ -1308,7 +1350,7 @@
             <div class="sig-dots">
               <div class="sig-dot ${sigs.has('transacted_by') ? 'done' : ''}">Transact</div>
               <div class="sig-dot ${sigs.has('issued_by') ? 'done' : ''}">Issued</div>
-              <div class="sig-dot ${sigs.has('store_officer') ? 'done' : ''}">${m.requires_spv_sign ? 'SPV' : 'SPV*'}</div>
+              <div class="sig-dot ${threeDone ? 'done' : ''}">SPV</div>
               <div class="sig-dot ${sigs.has('received_by') ? 'done' : ''}">Received</div>
             </div>
           </div>`;
@@ -1375,7 +1417,9 @@
         await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
       }
       if (statusBadge) {
-        statusBadge.textContent = `PDF siap · ${activeSigs.length} TTD`;
+        const baseCount = countCompletedThreeSlots(activeSigs);
+        const soDone = isThreeSignaturesComplete(activeSigs);
+        statusBadge.textContent = `PDF siap · ${baseCount} TTD${soDone ? ' + Teks SO' : ''}`;
         statusBadge.className = 'badge st-completed';
       }
     }
@@ -1472,12 +1516,42 @@
 
       const sigMap = {};
       activeSigs.forEach((s) => { sigMap[s.slot] = s; });
+      const soInfo = getStoreOfficerDisplay(activeSigs);
+      const doneThreeCount = countCompletedThreeSlots(activeSigs);
 
       const sigsHtml = SLOT_META.map((slot) => {
+        // Store Officer otomatis teks saja setelah 3 tanda tangan lain selesai
+        if (slot.key === 'store_officer') {
+          if (soInfo) {
+            return `
+              <div class="sig-slot">
+                <div class="sig-slot-head">
+                  <div class="sig-slot-title">${escapeHtml(slot.label)} <span style="font-size:11px;color:var(--muted);">(Teks Otomatis)</span></div>
+                  <span class="badge st-completed">OTOMATIS</span>
+                </div>
+                <div class="sig-text-wrap">
+                  <div>${escapeHtml(soInfo.name)}</div>
+                  <span class="sig-text-sub">Teks saja · Aktif otomatis</span>
+                </div>
+                <div class="sig-info">
+                  <div>Muncul otomatis setelah <strong>Transacted By</strong>, <strong>Issued By</strong>, dan <strong>Received By</strong> selesai.</div>
+                  <div>Waktu aktif: ${formatDateTime(soInfo.signedAt)}</div>
+                </div>
+              </div>`;
+          }
+          return `
+            <div class="sig-slot locked">
+              <div class="sig-slot-head">
+                <div class="sig-slot-title">${escapeHtml(slot.label)} <span style="font-size:11px;color:var(--muted);">(Teks Otomatis)</span></div>
+                <span class="badge st-uploaded">MENUNGGU (${doneThreeCount}/3)</span>
+              </div>
+              <div class="sig-empty">Belum muncul — menunggu 3 tanda tangan lain selesai (${doneThreeCount}/3 lengkap).</div>
+              <button class="btn btn-block" disabled>Otomatis Tampil Setelah 3 TTD Selesai</button>
+            </div>`;
+        }
+
         const s = sigMap[slot.key];
         const allowed = canSignSlot(role, slot.key);
-        const optionalTag = (slot.key === 'store_officer' && !m.requires_spv_sign)
-          ? '<span style="font-size:11px;color:var(--muted);">(Opsional)</span>' : '';
         const roleLockText = slot.allowed.map((r) => r.toUpperCase()).join(' / ');
 
         let bodyHtml = '';
@@ -1521,7 +1595,7 @@
         return `
           <div class="sig-slot ${(!allowed && !s) ? 'locked' : ''}">
             <div class="sig-slot-head">
-              <div class="sig-slot-title">${escapeHtml(slot.label)} ${optionalTag}</div>
+              <div class="sig-slot-title">${escapeHtml(slot.label)}</div>
               <span class="badge ${s ? 'st-completed' : 'st-uploaded'}">${s ? 'TERTANDA' : 'KOSONG'}</span>
             </div>
             ${bodyHtml}
@@ -1584,7 +1658,7 @@
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
               <div>
                 <h3 style="margin:0;font-size:15px;">Pratinjau Printout PDF Asli (+ Ceklis di Samping Open Qty &amp; TTD)</h3>
-                <div style="font-size:12px;color:var(--muted);">Ceklis [V] / [ ] dicetak di samping kolom Open Qty pada PDF asli Oracle.</div>
+                <div style="font-size:12px;color:var(--muted);">Ceklis [V] / [ ] dicetak di samping kolom Open Qty; teks Store Officer otomatis muncul setelah 3 TTD lain selesai.</div>
               </div>
               <span id="pdf-stamp-status" class="badge st-preparing">Memuat PDF...</span>
             </div>
@@ -1882,7 +1956,6 @@
         const { width, height } = targetPage.getSize();
         const items = content.items.filter((it) => it.str && it.str.trim().length > 0);
 
-        // Cari posisi X kolom Open Qty dari header tabel ("Open")
         let openHeaderX = null;
         for (const it of items) {
           if (/^open$/i.test(it.str.trim()) && it.transform[5] > 180) {
@@ -1913,7 +1986,6 @@
           }
           if (!matchedLine) continue;
 
-          // Cari token angka paling kanan di baris item (posisi Open Qty)
           let rightMost = null;
           for (const it of row.items) {
             const t = it.str.trim();
@@ -1948,16 +2020,18 @@
     }
 
     async function buildStampedPdfBytes(originalBytes, sigs, offset, lines = []) {
-      const hasSigs = Array.isArray(sigs) && sigs.length > 0;
+      const imageSigs = (sigs || []).filter((s) => s.slot !== 'store_officer' && s.signature_data_url);
+      const soInfo = getStoreOfficerDisplay(sigs);
+      const hasAnyStamp = imageSigs.length > 0 || Boolean(soInfo);
       const wantChecks = offset?.showChecks !== false && Array.isArray(lines) && lines.length > 0;
 
-      if (!hasSigs && !wantChecks) {
+      if (!hasAnyStamp && !wantChecks) {
         return { bytes: originalBytes.slice(0), matchedCount: 0, checkCount: 0, rawOnly: true };
       }
 
       const loaded = await ensurePdfLibLoaded();
       if (!loaded) {
-        if (!hasSigs) {
+        if (!hasAnyStamp) {
           return { bytes: originalBytes.slice(0), matchedCount: 0, checkCount: 0, rawOnly: true };
         }
         throw new Error('Library PDFLib gagal dimuat dari semua CDN (cdnjs / unpkg / jsdelivr). Cek koneksi atau ekstensi pemblokir browser.');
@@ -1973,7 +2047,7 @@
       }
 
       let matchedCount = 0;
-      if (hasSigs) {
+      if (hasAnyStamp) {
         const { pageIndex, found, foundY, createdByY } = await detectSignatureCoordsInPdf(originalBytes);
         matchedCount = Object.keys(found).length;
         const page = pdfDoc.getPage(pageIndex);
@@ -1998,8 +2072,8 @@
         const baseMaxH = 26 * offset.scale;
         const inkColor = window.PDFLib.rgb(0.05, 0.11, 0.26);
 
-        for (const s of sigs) {
-          if (!s.signature_data_url) continue;
+        // 3 tanda tangan utama (gambar PNG transparan)
+        for (const s of imageSigs) {
           const pos = found[s.slot] || {
             centerX: width * (fallbackRatios[s.slot] || 0.5),
             labelY: baseY,
@@ -2046,6 +2120,35 @@
             }
           } catch (err) {
             console.warn('Gagal menempel TTD:', s.slot, err);
+          }
+        }
+
+        // Store Officer otomatis teks saja setelah 3 TTD lain selesai
+        if (soInfo) {
+          const pos = found.store_officer || {
+            centerX: width * fallbackRatios.store_officer,
+            labelY: baseY,
+          };
+          const soText = sanitizeWinAnsi(soInfo.name).slice(0, 32);
+          if (soText) {
+            let textSize = 9 * offset.scale;
+            let tw = fontBold.widthOfTextAtSize(soText, textSize);
+            if (tw > maxW && tw > 0) {
+              textSize = Math.max(5.5, textSize * (maxW / tw));
+              tw = fontBold.widthOfTextAtSize(soText, textSize);
+            }
+            const tx = Math.max(4, Math.min(width - tw - 4, pos.centerX - tw / 2 + offset.x));
+            const tyName = Math.max(6, Math.min(height - textSize - 4, pos.labelY + 14 + offset.y));
+            page.drawText(soText, { x: tx, y: tyName, size: textSize, font: fontBold, color: inkColor });
+
+            const dtText = sanitizeWinAnsi(formatDateTime(soInfo.signedAt));
+            const dtSize = 5.3;
+            const dtw = fontReg.widthOfTextAtSize(dtText, dtSize);
+            const dtx = Math.max(4, Math.min(width - dtw - 4, pos.centerX - dtw / 2 + offset.x));
+            const dty = pos.labelY - 19 + offset.y;
+            if (dty >= 6 && dty <= height - 6) {
+              page.drawText(dtText, { x: dtx, y: dty, size: dtSize, font: fontReg, color: inkColor });
+            }
           }
         }
       }
@@ -2108,10 +2211,13 @@
             statusBadge.textContent = 'PDF Asli Siap · 0 TTD';
             statusBadge.className = 'badge st-completed';
           } else {
+            const baseCount = countCompletedThreeSlots(activeSigs);
+            const soDone = isThreeSignaturesComplete(activeSigs);
+            const sigText = `${baseCount} TTD${soDone ? ' + Teks SO' : ''}`;
             const chkText = checkCount > 0 ? ` · ${checkCount} ceklis` : '';
             statusBadge.textContent = matchedCount > 0
-              ? `Posisi Auto (${matchedCount}/4 label) · ${activeSigs.length} TTD${chkText}`
-              : `PDF Siap · ${activeSigs.length} TTD${chkText}`;
+              ? `Posisi Auto (${matchedCount}/4 label) · ${sigText}${chkText}`
+              : `PDF Siap · ${sigText}${chkText}`;
             statusBadge.className = 'badge st-completed';
           }
         }
@@ -2160,6 +2266,49 @@
           meta: detail ? { detail } : {},
         });
       } catch (_) {}
+    }
+
+    async function syncMoStatusAfterSigChange(moId) {
+      if (!activeMo || activeMo.id !== moId || activeMo.status === 'cancelled') return null;
+
+      const [{ data: sigRows }, { data: lineRows }] = await Promise.all([
+        sb.from('move_order_signatures').select('slot').eq('move_order_id', moId),
+        sb.from('move_order_lines').select('pick_confirmed').eq('move_order_id', moId),
+      ]);
+
+      const slots = new Set((sigRows || []).map((s) => s.slot));
+      const threeDone = REQUIRED_THREE_SLOTS.every((k) => slots.has(k));
+      const hasIssued = slots.has('issued_by');
+      const anyPicked = (lineRows || []).some((l) => l.pick_confirmed);
+
+      let nextStatus = activeMo.status;
+      let nextCompletedAt = activeMo.completed_at;
+
+      if (threeDone) {
+        nextStatus = 'completed';
+        nextCompletedAt = activeMo.completed_at || new Date().toISOString();
+      } else if (hasIssued) {
+        nextStatus = 'ready_for_handover';
+        nextCompletedAt = null;
+      } else if (anyPicked) {
+        nextStatus = 'preparing';
+        nextCompletedAt = null;
+      } else {
+        nextStatus = 'uploaded';
+        nextCompletedAt = null;
+      }
+
+      if (nextStatus !== activeMo.status || nextCompletedAt !== activeMo.completed_at) {
+        const { error } = await sb.from('move_orders').update({
+          status: nextStatus,
+          completed_at: nextCompletedAt,
+        }).eq('id', moId);
+        if (!error) {
+          activeMo.status = nextStatus;
+          activeMo.completed_at = nextCompletedAt;
+        }
+      }
+      return { threeDone, nextStatus };
     }
 
     async function saveHandoverAssignment() {
@@ -2317,6 +2466,7 @@
       const { error } = await sb.from('move_order_signatures').delete().eq('id', sigId);
       if (error) { showToast(error.message, true); return; }
       await logAudit(activeMo.id, 'SIGNATURE_DELETED', label);
+      await syncMoStatusAfterSigChange(activeMo.id);
       showToast(`TTD ${label} dihapus.`);
       await openMoDetail(activeMo.id, true, true);
       await loadMoveOrders(true);
@@ -2326,6 +2476,10 @@
     // SIGNATURE PAD
     // =========================================================================
     function openSigModal(slotKey) {
+      if (slotKey === 'store_officer') {
+        showToast(`Store Officer otomatis berupa teks "${STORE_OFFICER_TEXT}" setelah 3 TTD lain selesai.`);
+        return;
+      }
       const existing = activeSigs.find((s) => s.slot === slotKey) || null;
       sigTargetSlot = slotKey;
       sigExistingId = existing ? existing.id : null;
@@ -2427,8 +2581,13 @@
         if (error) throw error;
 
         await logAudit(activeMo.id, 'SIGNED', `${sigTargetSlot}${typedName ? ` (${typedName})` : ' (tanpa nama)'}`);
+        const syncRes = await syncMoStatusAfterSigChange(activeMo.id);
         closeSigModal();
-        showToast('Tanda tangan berhasil dicap ke PDF!');
+        showToast(
+          syncRes?.threeDone
+            ? `3 TTD lengkap! Store Officer "${STORE_OFFICER_TEXT}" otomatis tampil & status Selesai.`
+            : 'Tanda tangan berhasil dicap ke PDF!'
+        );
         await openMoDetail(activeMo.id, true, true);
         await loadMoveOrders(true);
       } catch (err) {
