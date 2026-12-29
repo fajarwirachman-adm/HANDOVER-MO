@@ -78,7 +78,7 @@
     .st-uploaded { background: rgba(148,163,184,0.16); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.35); }
     .st-preparing { background: var(--cyan-bg); color: #22d3ee; border: 1px solid rgba(6,182,212,0.35); }
     .st-ready_for_handover { background: var(--amber-bg); color: #fbbf24; border: 1px solid rgba(245,158,11,0.35); }
-    .st-awaiting_spv { background: rgba(168,85,247,0.16); color: #d8b4fe; border: 1px solid rgba(168,85,247,0.38); }
+    .st-Proses Issued { background: rgba(168,85,247,0.16); color: #d8b4fe; border: 1px solid rgba(168,85,247,0.38); }
     .st-completed { background: var(--emerald-bg); color: #34d399; border: 1px solid rgba(16,185,129,0.35); }
     .st-cancelled { background: var(--red-bg); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); }
 
@@ -1258,7 +1258,7 @@
       moveOrders.forEach((m) => {
         if (m.status === 'uploaded') c.up++;
         else if (m.status === 'preparing' || m.status === 'ready_for_handover') c.prog++;
-        else if (m.status === 'awaiting_spv') c.spv++;
+        else if (m.status === 'Proses Issuec') c.spv++;
         else if (m.status === 'completed') c.done++;
       });
       $('kpi-uploaded').textContent = c.up;
@@ -2419,7 +2419,7 @@
 
     async function reopenMo() {
       if (!confirm('Buka kembali Move Order ini?')) return;
-      const { error } = await sb.from('move_orders').update({ status: 'awaiting_spv', completed_at: null }).eq('id', activeMo.id);
+      const { error } = await sb.from('move_orders').update({ status: 'Proses Issued', completed_at: null }).eq('id', activeMo.id);
       if (error) { showToast(error.message, true); return; }
       await logAudit(activeMo.id, 'REOPENED', 'Dibuka kembali');
       showToast('Move Order dibuka kembali.');
