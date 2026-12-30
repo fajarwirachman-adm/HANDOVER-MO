@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="Move Order" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-  <title>Move Order Handover Digital</title>
+  <title>Move Order Distribution</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
@@ -349,7 +349,7 @@
         <div class="logo-box">MO</div>
         <div>
           <h1 class="brand-title">Move Order Handover</h1>
-          <div style="font-size:12px;color:var(--muted);">Multi-PDF Oracle Processing &amp; Digital Signatures on Original PDFs</div>
+          <div style="font-size:12px;color:var(--muted);">Digital Procesing of Move Order</div>
         </div>
       </div>
 
@@ -409,7 +409,7 @@
       </form>
 
       <p style="font-size:12px;color:var(--muted);margin:14px 0 0;text-align:center;">
-        New accounts are automatically assigned the status <strong>Pending</strong> and can sign in only after approval by an Admin / Supervisor.
+        New accounts are automatically assigned the status <strong>Pending</strong> and can sign in only after approval by Admin.
       </p>
       <div id="reconfig-link" style="text-align:center;margin-top:10px;" class="hidden">
         <button type="button" class="btn btn-sm" onclick="openConfigReset()">Change Supabase Connection</button>
@@ -423,7 +423,7 @@
       <div class="topbar-left">
         <div class="logo-box">MO</div>
         <div>
-          <div class="topbar-title">Move Order Digital Handover</div>
+          <div class="topbar-title">Move Order</div>
           <div class="topbar-sub" id="rt-status">● Connecting to real-time updates...</div>
         </div>
       </div>
@@ -438,7 +438,7 @@
 
     <main class="container">
       <nav class="nav-tabs" id="nav-tabs">
-        <button class="tab-btn active" data-tab="queue" onclick="switchTab('queue')">Move Order Queue</button>
+        <button class="tab-btn active" data-tab="queue" onclick="switchTab('queue')">Move Order Status</button>
         <button class="tab-btn hidden" id="tab-btn-upload" data-tab="upload" onclick="switchTab('upload')">Upload Multiple MO PDFs</button>
         <button class="tab-btn hidden" id="tab-btn-users" data-tab="users" onclick="switchTab('users')">
           User Management <span id="pending-badge" class="pill-count hidden">0</span>
