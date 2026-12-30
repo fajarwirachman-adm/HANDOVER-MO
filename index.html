@@ -328,14 +328,14 @@
   <div id="config-view" class="center-screen hidden">
     <div class="auth-card">
       <h1 class="brand-title">Connect to Supabase</h1>
-      <p class="brand-sub">Enter the <strong>Project URL</strong> and <strong>anon public key</strong> from Supabase → Project Settings → API, or store them directly in the <code>DEFAULT_SUPABASE_ANON_KEY</code> variable in <code>index.html</code>.</p>
+      <p class="brand-sub">Enter the <strong>Project URL</strong> and <strong> public key</strong> from Supabase → Project Settings → API, or store them directly in the <code>DEFAULT_SUPABASE__KEY</code> variable in <code>index.html</code>.</p>
       <div id="cfg-err" class="alert alert-err hidden"></div>
       <div class="field">
         <label>Supabase Project URL</label>
         <input id="cfg-url" type="text" placeholder="https://gldkeyhwcdgliykrdfkz.supabase.co" />
       </div>
       <div class="field">
-        <label>Supabase Anon Public Key</label>
+        <label>Supabase  Public Key</label>
         <input id="cfg-key" type="text" placeholder="sb_publishable_... or eyJhbGciOi..." />
       </div>
       <button class="btn btn-primary btn-block" onclick="saveRuntimeConfig()">Save &amp; Continue</button>
@@ -607,7 +607,7 @@
     // KONFIGURASI SUPABASE & STORE OFFICER TEKS AUTO-GENERATED
     // =========================================================================
     const DEFAULT_SUPABASE_URL = 'https://gldkeyhwcdgliykrdfkz.supabase.co';
-    const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_wxC-zEfPVNvt2HoqZ27Sng_VM4eGQCO';
+    const DEFAULT_SUPABASE_ANON_KEY = '';
 
     const STORE_OFFICER_TEXT = 'Indra Muharam This Move Order is electronically authorized in the system';
     const REQUIRED_THREE_SLOTS = ['transacted_by', 'issued_by', 'received_by'];
